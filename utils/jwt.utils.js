@@ -1,13 +1,30 @@
-
-
 import jwt from 'jsonwebtoken';
+import { randomUUID } from 'crypto';
 import dotenv from 'dotenv';
-
 dotenv.config();
 
+const toNumber = (value, fallback) => {
+  const n = Number(value);
+  return value !== undefined && value !== '' && Number.isFinite(n) ? n : fallback;
+};
 
-export const generateTokens = (user) => {
-  console.log('Using secret to SIGN token:', process.env.REFRESH_TOKEN_SECRET);
+// jsonwebtoken treats a numeric STRING ("3600") as milliseconds, but a number as seconds.
+// Env vars are always strings, so normalise: "3600" -> 3600 (seconds), "1h" stays "1h".
+const ttl = (value, fallback) => {
+  if (value === undefined || value === '') return fallback;
+  return /^\d+$/.test(String(value)) ? Number(value) : value;
+};
+
+const REFRESH_DAYS = toNumber(process.env.REFRESH_TOKEN_EXPIRE_DAYS, 7);
+const REMEMBER_DAYS = toNumber(process.env.REFRESH_REMEMBER_DAYS, 30);
+
+/**
+ * @param {object} user  model record (UserId, Username, ...)
+ * @param {{remember?: boolean}} [options]
+ *   remember=true  -> refresh token lives REFRESH_REMEMBER_DAYS, else REFRESH_TOKEN_EXPIRE_DAYS.
+ *   The flag is embedded as a `remember` claim so /oauth refresh keeps the same choice.
+ */
+export const generateTokens = (user, { remember = false } = {}) => {
   const payload = {
     UserId: user.UserId,
     Username: user.Username,
@@ -18,87 +35,27 @@ export const generateTokens = (user) => {
     PhoneNumber: user.PhoneNumber,
     IsActive: user.IsActive,
     RoleName: user.RoleName,
-    Permission: user.PermissionName
+    Permission: user.PermissionName,
   };
 
-  const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: process.env.TOKEN_EXPIRES_IN });
-  const accessToken = jwt.sign(payload, process.env.ACCESS_TOKEN_SECRET, { expiresIn: process.env.ACCESS_TOKEN_EXPIRES_IN });
-  const refreshToken = jwt.sign(payload, process.env.REFRESH_TOKEN_SECRET, { expiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN });
+  // Legacy token (kept for existing consumers).
+  const token = jwt.sign(payload, process.env.JWT_SECRET, {
+    expiresIn: ttl(process.env.TOKEN_EXPIRES_IN, '1h'),
+    jwtid: randomUUID(),
+  });
+
+  const accessToken = jwt.sign(payload, process.env.ACCESS_TOKEN_SECRET, {
+    expiresIn: ttl(process.env.ACCESS_TOKEN_EXPIRES_IN, '1h'),
+    jwtid: randomUUID(),
+  });
+
+  // Refresh token carries only what refresh needs (no profile data), and a unique `jti`
+  // so two rotations within the same second never produce an identical token.
+  const refreshToken = jwt.sign(
+    { UserId: user.UserId, remember: Boolean(remember) },
+    process.env.REFRESH_TOKEN_SECRET,
+    { expiresIn: `${remember ? REMEMBER_DAYS : REFRESH_DAYS}d`, jwtid: randomUUID() }
+  );
+
   return { token, accessToken, refreshToken };
 };
-
-
-
-// import jwt from 'jsonwebtoken';
-// import dotenv from 'dotenv';
-// // const crypto = require('crypto')
-
-// // Dynamically generated secrets (should be stored securely in real apps)
-// // const accessSecret = crypto.randomBytes(32).toString('base64')
-// // const refreshSecret = crypto.randomBytes(32).toString('base64')
-// dotenv.config();
-// console.log("000000000000000000000000000000000000000000000000000 ",process.env.ACCESS_TOKEN_SECRET)
-// const accessSecret = Buffer.from(process.env.ACCESS_TOKEN_SECRET, 'base64');
-// const refreshSecret = Buffer.from(process.env.REFRESH_TOKEN_SECRET, 'base64');
-
-// console.log("Access Secret :  ---", accessSecret)
-// console.log("Refresh Secret :  ---", refreshSecret)
-
-// // 🎯 Generate tokens
-// export const generateTokens = (data) => {
-//   const accessPayload = {
-//     UserId: data.UserId,
-//     Username: data.Username,
-//     Email: data.Email,
-//     Name: data.Name,
-//     NameEnglish: data.EnglishName,
-//     Gender: data.Gender,
-//     PhoneNumber: data.PhoneNumber,
-//     IsActive: data.IsActive,
-//     RoleName: data.RoleName,
-//     Permission: data.PermissionName
-//   }
-
-//   const refreshPayload = {
-//     UserId: data.UserId
-//   }
-
-//   const accessToken = jwt.sign(accessPayload, accessSecret, {
-//     expiresIn: process.env.ACCESS_TOKEN_EXPIRES_IN || '15m',
-//     algorithm: 'HS256'
-//   })
-
-//   const refreshToken = jwt.sign(refreshPayload, refreshSecret, {
-//     expiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN || '7d',
-//     algorithm: 'HS256'
-//   })
-
-//   return { accessToken, refreshToken }
-// }
-
-// // ✅ Verify Access Token
-// export const verifyAccessToken = (token) => {
-//   console.log("Verify access token ============> ", token)
-//   try {
-//     return jwt.verify(token, accessSecret)
-//   } catch (err) {
-//     console.error('Access token verification failed:', err.message);
-//     return null;
-//   }
-// }
-
-// export const verifyRefreshToken = (token) => {
-//   console.log("Verify refresh token ============> ", token)
-//   try {
-//     return jwt.verify(token, refreshSecret)
-//   } catch (err) {
-//     console.error('Access token verification failed:', err.message);
-//     return null;
-//   }
-// }
-
-// //Usage
-// // import { generateTokens, verifyAccessToken, verifyRefreshToken } from '../utils/jwt.js'
-
-// // // When logging in:
-// // const { accessToken, refreshToken } = generateTokens(userData)

@@ -5,7 +5,7 @@ import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
 dotenv.config();
-
+const dot = process.env
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const sslEnabled = ['ca.pem', 'service.cert', 'service.key'].every(file =>
@@ -18,21 +18,21 @@ const sslEnabled = ['ca.pem', 'service.cert', 'service.key'].every(file =>
 // console.log('Remote DB Name:', process.env.REMOTE_DATABASE);
 // Define local and remote config
 const localConfig = {
-  host: '127.0.0.1',
-  user: 'root',
-  password: 'iThy@123',
-  database: 'NOKORTECH_LMS_DB',
-  port: 3306,
+  host: dot.DB_HOST ?? '127.0.0.1',
+  user: dot.DB_ROOT ?? 'root',
+  password: dot.DB_PASSWORD ?? 'RB_2026_X9',
+  database: dot.DB_DATABASE ?? 'NOKORTECH_LMS_DB',
+  port: dot.DB_PORT ?? 3306,
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
 };
 const remoteConfig = {
-  host: process.env.REMOTE_HOST,
-  user: process.env.REMOTE_USER,
-  password: process.env.REMOTE_PASSWORD,
-  database: process.env.REMOTE_DATABASE,
-  port: process.env.REMOTE_PORT,
+  host: dot.REMOTE_HOST,
+  user: dot.REMOTE_USER,
+  password: dot.REMOTE_PASSWORD,
+  database: dot.REMOTE_DATABASE,
+  port: dot.REMOTE_PORT,
   // ssl: {
   //   ca: fs.readFileSync(path.join(__dirname, 'path_to_cert', 'ca-cert.pem'))  // Replace with the actual path to your SSL certificate
   // },
