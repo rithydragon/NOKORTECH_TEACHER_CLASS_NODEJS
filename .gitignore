@@ -1,2 +1,15 @@
+
+# Environment & Secrets
 .env
+.env.*
+!.env.example
+
+# Dependencies
 node_modules/
+
+# OpenCode
+.opencode/memory/
+opencode.json
+
+# Documentation
+docs*

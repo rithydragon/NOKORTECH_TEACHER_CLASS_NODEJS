@@ -8,7 +8,7 @@ import bcrypt from 'bcryptjs';
  */
 export const findUserByUsername = async (db, username) => {
     try {
-        const [results] = await db.execute('SELECT * FROM users WHERE username = ?', [username]);
+        const [results] = await db.execute('SELECT * FROM USERS WHERE username = ?', [username]);
         return results.length > 0 ? results[0] : null;
     } catch (error) {
         throw error;
@@ -16,7 +16,7 @@ export const findUserByUsername = async (db, username) => {
 };
 export const findUserByEmail = async (db, username) => {
     try {
-        const [results] = await db.execute('SELECT * FROM users WHERE email = ?', [username]);
+        const [results] = await db.execute('SELECT * FROM USERS WHERE email = ?', [username]);
         return results.length > 0 ? results[0] : null;
     } catch (error) {
         throw error;
@@ -32,7 +32,7 @@ export const findUserByEmail = async (db, username) => {
 export const createUser = async (db, username, password) => {
     try {
         const hashedPassword = await bcrypt.hash(password, 10);
-        const [results] = await db.execute('INSERT INTO users (username, password) VALUES (?, ?)', [username, hashedPassword]);
+        const [results] = await db.execute('INSERT INTO USERS (username, password) VALUES (?, ?)', [username, hashedPassword]);
         return { id: results.insertId, username };
     } catch (error) {
         throw error;
@@ -48,7 +48,7 @@ export const createUser = async (db, username, password) => {
  */
 export const updateUserRefreshToken = async (db, userId, refreshToken) => {
     try {
-        const [results] = await db.execute('UPDATE users SET refresh_token = ? WHERE id = ?', [refreshToken, userId]);
+        const [results] = await db.execute('UPDATE USERS SET refresh_token = ? WHERE id = ?', [refreshToken, userId]);
         return results;
     } catch (error) {
         throw error;

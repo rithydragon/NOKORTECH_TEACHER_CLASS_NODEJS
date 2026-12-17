@@ -17,9 +17,9 @@ const verifyTokenReal = async (token, userId) => {
   return auth.length > 0;
 };
 
-
 export const authenticate = async (req, res, next) => {
-  const token = req.header('Authorization')?.replace('Bearer ', '');
+  const rawToken = req.header('Authorization')?.replace(/^Bearer\s+/i, '').trim();
+  const token = rawToken && !['undefined', 'null', ''].includes(rawToken.toLowerCase()) ? rawToken : null;
 
   if (!token) {
     return response(res, 401, 'Unauthorized - Missing token', false);

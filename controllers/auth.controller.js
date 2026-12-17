@@ -2,14 +2,14 @@
  * controllers/auth.controller.js
  *
  * Express port of FastAPI `rtsauth.py` (flow only). Existing models/utilities
- * are reused: User, AuthsModel, generateTokens, db, RtyApiResponse, errorResponse.
+ * are reused: User, AuthsModel, generateTokens, db.
  *
- *   POST /rtsauth/oauth      login OR refresh (mode auto-detected)  -> oauth
- *   POST /rtsauth/register   create account + sign in               -> register
+ *   POST /api/rtsauth/oauth      login OR refresh (mode from payload)  -> oauth
+ *   POST /api/rtsauth/register   create account + sign in             -> register
  *
- * /oauth mode detection
- *   RefreshToken present (non-placeholder) -> REFRESH (other fields ignored)
- *   otherwise                              -> LOGIN
+ * /oauth mode detection (by payload)
+ *   { Username, Password, ... } -> LOGIN
+ *   { RefreshToken }            -> REFRESH
  *
  * Success body (flat snake_case, login/refresh/register share the same keys):
  *   { type, token_type, access_token, refresh_token, expires_in, expires, refresh_lifetime }
@@ -24,8 +24,6 @@ import db from '../config/db.js';
 import User from '../models/user.models.js';
 import AuthsModel from '../models/auth.models.js';
 import { generateTokens } from '../utils/jwt.utils.js';
-import { errorResponse, RtyApiResponse } from '../utils/response.utils.js';
-import { sendEmail } from '../utils/sendEmail.utils.js';
 
 dotenv.config();
 
@@ -270,7 +268,6 @@ async function getLockState(userId) {
 }
 
 async function registerFailedAttempt(userId) {
-  // MySQL evaluates SET left to right: LOCKED_UNTIL must be assigned BEFORE the counter is reset.
   await db.execute(
     `UPDATE USERS
         SET LOCKED_UNTIL = IF(COALESCE(FAILED_LOGIN_ATTEMPTS, 0) + 1 >= ?,
@@ -355,11 +352,6 @@ function setAuthCookies(res, { accessToken, refreshToken, remember, expiresIn, r
     cookieOptions({ httpOnly: true, path: CFG.refreshCookiePath, maxAgeMs: remember ? refreshLifetime * 1000 : undefined }));
 }
 
-function clearAuthCookies(res) {
-  res.clearCookie('rty_access_token', cookieOptions({ httpOnly: false, path: '/' }));
-  res.clearCookie('rty_refresh_token', cookieOptions({ httpOnly: true, path: CFG.refreshCookiePath }));
-}
-
 /**
  * Issue tokens, persist the refresh token (register or rotate), set cookies, send the body.
  * `user` is the model record (needs UserId) as expected by generateTokens().
@@ -402,7 +394,7 @@ async function sendSession(res, { kind, user, remember, deviceId, oldRefreshToke
 // =============================================================================
 
 /** Validate identifier + password. Returns the user record or throws AuthError. */
-async function authenticate(body, req) {
+async function authenticateAuthLogin(body, req) {
   const ident = resolveIdentifier(body);
 
   const password = clean(body.Password);
@@ -494,14 +486,23 @@ async function validateRefresh(token) {
 // POST /oauth
 // =============================================================================
 
-const isRefresh = (body) => Boolean(clean(body?.RefreshToken));
+function getOAuthMode(body) {
+  const hasRefreshToken = clean(body?.RefreshToken) !== null;
+  const hasLoginPayload = [body?.Username, body?.Email, body?.Phone, body?.Password].some(
+    (value) => clean(value) !== null
+  );
 
-async function handleOAuth(req, res, bodyOverride) {
-  const body = bodyOverride || req.body || {};
+  if (hasLoginPayload) return 'login'; // login mode: { Username, Password, ... }
+  if (hasRefreshToken) return 'refresh'; // refresh mode: { RefreshToken }
+  return null;
+}
+
+async function handleOAuth(req, res) {
+  const body = req.body || {};
   const ip = getClientIp(req);
+  const mode = getOAuthMode(body);
 
-  if (isRefresh(body)) {
-    // RefreshToken present -> REFRESH, regardless of Username / Password / RememberMe.
+  if (mode === 'refresh') {
     throttle('rtsauth-refresh', ip, CFG.limits.refresh);
     const { user, remember: claim, token } = await validateRefresh(clean(body.RefreshToken));
     // A remembered session is never silently downgraded by a client that forgets RememberMe.
@@ -513,14 +514,17 @@ async function handleOAuth(req, res, bodyOverride) {
     });
   }
 
-  // No / empty RefreshToken -> LOGIN.
-  throttle('rtsauth-login', ip, CFG.limits.login);
-  const user = await authenticate(body, req);
-  const deviceId = clean(body.DeviceId) || 'web';
-  const remember = Boolean(body.RememberMe);
+  if (mode === 'login') {
+    throttle('rtsauth-login', ip, CFG.limits.login);
+    const user = await authenticateAuthLogin(body, req);
+    const deviceId = clean(body.DeviceId) || 'web';
+    const remember = Boolean(body.RememberMe);
 
-  await saveLoginHistory(user.UserId, deviceId, req);
-  return sendSession(res, { kind: 'login', user, remember, deviceId });
+    await saveLoginHistory(user.UserId, deviceId, req);
+    return sendSession(res, { kind: 'login', user, remember, deviceId });
+  }
+
+  throw new AuthError(400, 'invalid_request', 'INVALID_REQUEST');
 }
 
 export const oauth = async (req, res) => {
@@ -530,29 +534,6 @@ export const oauth = async (req, res) => {
     return sendError(res, error, 'OAUTH');
   }
 };
-
-// Backward-compatible exports for existing routes.
-export const login = async (req, res) => {
-  try {
-    // Force LOGIN even if a stray RefreshToken is in the body.
-    return await handleOAuth(req, res, { ...(req.body || {}), RefreshToken: undefined });
-  } catch (error) {
-    return sendError(res, error, 'LOGIN');
-  }
-};
-
-/** Cookie-based refresh endpoint; the body token wins, the httpOnly cookie is the fallback. */
-export const refreshToken = async (req, res) => {
-  try {
-    const token = clean(req.body?.RefreshToken) || clean(req.cookies?.rty_refresh_token);
-    if (!token) throw new AuthError(400, 'invalid_request', 'INVALID_REFRESH_TOKEN');
-    return await handleOAuth(req, res, { ...(req.body || {}), RefreshToken: token });
-  } catch (error) {
-    if (error instanceof AuthError && error.status === 401) clearAuthCookies(res);
-    return sendError(res, error, 'REFRESH');
-  }
-};
-export const buildRefreshToken = refreshToken; // old name used by existing routes
 
 // =============================================================================
 // REGISTER
@@ -729,204 +710,3 @@ export const register = async (req, res) => {
   }
 };
 
-// =============================================================================
-// LOGOUT
-// =============================================================================
-
-export const logout = async (req, res) => {
-  const userId = req.user?.UserId;
-  if (!userId) {
-    return res.status(400).json({ success: false, message: 'User not authenticated' });
-  }
-
-  try {
-    await AuthsModel.invalidateRefreshToken(userId); // 1. invalidate refresh token in DB
-    await AuthsModel.loginStatus(userId);            // 2. update login status
-    clearAuthCookies(res);                           // 3. clear cookies (same attrs as when set)
-    res.setHeader('Clear-Site-Data', '"cookies", "storage"');
-
-    return res.status(200).json({ success: true, message: 'Logged out successfully' });
-  } catch (error) {
-    console.error('Logout error:', error);
-    return res.status(500).json({ success: false, message: 'Failed to logout' });
-  }
-};
-
-// =============================================================================
-// Password reset
-// =============================================================================
-
-export const forgotPassword = async (req, res) => {
-  try {
-    const { email } = req.body;
-    const user = await User.findOneByUserId({ email });
-
-    if (!user) return res.status(404).json({ message: 'User not found' });
-
-    const resetToken = jwt.sign({ userId: user._id }, process.env.RESET_TOKEN_SECRET, { expiresIn: '1h' });
-
-    user.resetPasswordToken = resetToken;
-    user.resetPasswordExpires = Date.now() + 3600000; // 1 hour
-    await user.save();
-
-    const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`;
-    await sendEmail({
-      to: user.email,
-      subject: 'Password Reset Request',
-      html: `Click <a href="${resetUrl}">here</a> to reset your password.`,
-    });
-
-    res.json({ message: 'Password reset email sent' });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-export const resetPassword = async (req, res) => {
-  try {
-    const { token, newPassword } = req.body;
-
-    const decoded = jwt.verify(token, process.env.RESET_TOKEN_SECRET); // was jwt.verifyToken (does not exist)
-    const user = await User.findOneByUserId({
-      _id: decoded.userId,
-      resetPasswordToken: token,
-      resetPasswordExpires: { $gt: Date.now() },
-    });
-
-    if (!user) return res.status(400).json({ message: 'Invalid or expired token' });
-
-    user.password = await bcrypt.hash(newPassword, 12);
-    user.resetPasswordToken = undefined;
-    user.resetPasswordExpires = undefined;
-    await user.save();
-
-    res.json({ message: 'Password updated successfully' });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-// =============================================================================
-// Permissions / roles (unchanged behaviour; `UserModel` -> `User`, userId destructuring fixed)
-// =============================================================================
-
-export async function checkUserPermission(req, res) {
-  try {
-    const userId = req.user?.UserId; // from token
-    const users = await User.userPermission(userId);
-
-    if (users.length === 0) {
-      return res.status(404).json({ message: 'No users found with this permission' });
-    }
-    return res.json({ users });
-  } catch (error) {
-    console.error('Error fetching users by permission:', error);
-    return res.status(500).json({ message: 'Server error' });
-  }
-}
-
-export async function getUsersByPermission(req, res) {
-  try {
-    const { permissionName } = req.params;
-    const users = await User.getUsersByPermission(permissionName);
-
-    if (users.length === 0) {
-      return res.status(404).json({ message: 'No users found with this permission' });
-    }
-    return res.json({ users });
-  } catch (error) {
-    console.error('Error fetching users by permission:', error);
-    return res.status(500).json({ message: 'Server error' });
-  }
-}
-
-export async function getUsersByRole(req, res) {
-  try {
-    const { roleName } = req.params;
-    const users = await User.getUsersByRole(roleName);
-
-    if (users.length === 0) {
-      return res.status(404).json({ message: 'No users found for this role' });
-    }
-    return res.json({ users });
-  } catch (error) {
-    console.error('Error fetching users by role:', error);
-    return res.status(500).json({ message: 'Server error' });
-  }
-}
-
-export async function checUserRole(req, res, userRole) {
-  try {
-    const userId = req.user?.UserId; // from token
-    const users = await User.userRole(userId);
-
-    if (!userRole) return res.status(404).json({ message: 'No users found for this role ----' });
-    if (users.length === 0) return res.status(404).json({ message: 'No users found for this role' });
-
-    return res.json({ users });
-  } catch (error) {
-    console.error('Error fetching users by role:', error);
-    return res.status(500).json({ message: 'Server error' });
-  }
-}
-
-export async function constuserWithRolePermission(req, res) {
-  try {
-    const { userId } = req.params;
-    const { allowedRoles } = req.body;
-
-    const userRoles = await User.getUserRoles(userId);
-    const hasPermission = allowedRoles.some((role) => userRoles.includes(role));
-
-    return res.json({ hasPermission });
-  } catch (error) {
-    console.error('Role Check Error:', error);
-    return res.status(500).json({ message: 'Failed to check user roles' });
-  }
-}
-
-// =============================================================================
-// Session info (unchanged)
-// =============================================================================
-
-export const getToken = async (req, res) => {
-  const userId = req.user?.UserId;
-
-  if (!userId) {
-    console.error('No user ID found in request');
-    return RtyApiResponse(res, 401, 'Authentication required');
-  }
-
-  try {
-    const [authRecords] = await db.query(
-      'SELECT USER_ID, ACCESS_TOKEN, refreshToken, EXPIRES_AT FROM AUTHS WHERE USER_ID = ?',
-      [userId]
-    );
-
-    if (!authRecords || authRecords.length === 0) {
-      console.warn('No auth record found for user:', userId);
-      return RtyApiResponse(res, 404, 'User session not found');
-    }
-
-    const userAuth = authRecords[0];
-
-    // Security: never return or log the actual tokens.
-    return RtyApiResponse(res, 200, 'Token retrieved successfully', {
-      userId: userAuth.USER_ID,
-      expiresAt: userAuth.EXPIRES_AT,
-      tokenStatus: {
-        accessToken: userAuth.ACCESS_TOKEN ? 'present' : 'missing',
-        refreshToken: userAuth.refreshToken ? 'present' : 'missing',
-      },
-    });
-  } catch (error) {
-    console.error('Token fetch failed:', { error: error.message, userId, timestamp: new Date().toISOString() });
-
-    return RtyApiResponse(res, 500, 'Failed to retrieve token', {
-      referenceId: `ERR-${Date.now()}`,
-      systemMessage: !CFG.isProd ? error.message : undefined,
-    });
-  }
-};
-
-export { errorResponse }; // re-exported so existing imports keep working

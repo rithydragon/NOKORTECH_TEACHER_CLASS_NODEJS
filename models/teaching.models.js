@@ -1,9 +1,9 @@
 import db from "../config/db.js"; // Import MySQL connection pool
 
 // Get all teachings (without pagination)
-export const getAllTeachings = async () => {
+export const getAllTEACHINGS = async () => {
   try {
-    const [rows] = await db.query("SELECT * FROM Teachings");
+    const [rows] = await db.query("SELECT * FROM TEACHINGS");
     return rows;
   } catch (error) {
     throw new Error(error.message);
@@ -11,7 +11,7 @@ export const getAllTeachings = async () => {
 };
 
 // Get all teachings with pagination
-export const getAllTeachings1 = async (page = 1, limit = 10) => {
+export const getAllTEACHINGS1 = async (page = 1, limit = 10) => {
   try {
     const offset = (page - 1) * limit;
 
@@ -20,14 +20,14 @@ export const getAllTeachings1 = async (page = 1, limit = 10) => {
       SELECT t.Id, t.Subject, t.Room, t.Date, t.Time, t.Week, t.Sessions, 
         u.Name AS CreatedBy, t.CreatedDate, 
         u2.Name AS UpdatedBy, t.UpdatedDate
-      FROM Teachings t
-      LEFT JOIN Users u ON t.CreatedBy = u.Id
-      LEFT JOIN Users u2 ON t.UpdatedBy = u2.Id
+      FROM TEACHINGS t
+      LEFT JOIN USERS u ON t.CreatedBy = u.Id
+      LEFT JOIN USERS u2 ON t.UpdatedBy = u2.Id
       ORDER BY t.CreatedDate DESC
       LIMIT ? OFFSET ?;
     `;
 
-    const countQuery = `SELECT COUNT(*) AS total FROM Teachings;`;
+    const countQuery = `SELECT COUNT(*) AS total FROM TEACHINGS;`;
 
     // Execute count query to get total records
     const [countResult] = await db.query(countQuery);
@@ -52,7 +52,7 @@ export const getAllTeachings1 = async (page = 1, limit = 10) => {
 // Get teaching by ID
 export const getTeachingById = async (id) => {
   try {
-    const [rows] = await db.query("SELECT * FROM Teachings WHERE Id = ?", [id]);
+    const [rows] = await db.query("SELECT * FROM TEACHINGS WHERE Id = ?", [id]);
     return rows[0]; // Return the first row (since Id is unique)
   } catch (error) {
     throw new Error(error.message);
@@ -64,7 +64,7 @@ export const createTeaching = async (data) => {
   try {
     const { subject, room, date, time, week, sessions, createdBy } = data;
     const [result] = await db.query(
-      "INSERT INTO Teachings (Subject, Room, Date, Time, Week, Sessions, CreatedBy) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO TEACHINGS (Subject, Room, Date, Time, Week, Sessions, CreatedBy) VALUES (?, ?, ?, ?, ?, ?, ?)",
       [subject, room, date, time, week, sessions, createdBy]
     );
     return result;
@@ -79,7 +79,7 @@ export const updateTeaching = async (id, data) => {
     const { subject, room, date, time, week, sessions, updatedBy } = data;
 
     const sql = `
-      UPDATE Teachings 
+      UPDATE TEACHINGS 
       SET Subject = ?, Room = ?, Date = ?, Time = ?, Week = ?, Sessions = ?, UpdatedBy = ?, UpdatedDate = CURRENT_TIMESTAMP 
       WHERE Id = ?
     `;
@@ -103,7 +103,7 @@ export const updateTeaching = async (id, data) => {
 // Delete a teaching by ID
 export const deleteTeaching = async (id) => {
   try {
-    const [result] = await db.query("DELETE FROM Teachings WHERE Id = ?", [id]);
+    const [result] = await db.query("DELETE FROM TEACHINGS WHERE Id = ?", [id]);
     return result;
   } catch (error) {
     throw new Error(error.message);
@@ -111,11 +111,11 @@ export const deleteTeaching = async (id) => {
 };
 
 // Update multiple teaching records
-export const updateAllTeachings = async (updates) => {
+export const updateAllTEACHINGS = async (updates) => {
   try {
     const updatePromises = updates.map((row) => {
       return db.query(
-        `UPDATE Teachings SET Subject=?, Room=?, Date=?, Time=?, Week=?, Sessions=? WHERE Id=?`,
+        `UPDATE TEACHINGS SET Subject=?, Room=?, Date=?, Time=?, Week=?, Sessions=? WHERE Id=?`,
         [row.subject, row.room, row.date, row.time, row.week, row.sessions, row.id]
       );
     });
@@ -149,7 +149,7 @@ export const updateAllTeachings = async (updates) => {
 // Function to fetch teaching data with filters
 export const getTeachingDataqqqq = async (roomId, courseId, timeId) => {
   const query = `
-    SELECT t.TEACHING_ID, r.ROOM_NAME, c.TITLE AS COURSE_TITLE, tm.TIME_SLOT, t.TEACHER_ID, t.DESCRIPTION
+    SELECT t.ID AS TEACHING_ID, r.ROOM_NAME, c.TITLE AS COURSE_TITLE, tm.TIME_SLOT, t.TEACHER_ID, t.DESCRIPTION
     FROM TEACHING t
     JOIN ROOM r ON t.ROOM_ID = r.ROOM_ID
     JOIN COURSES c ON t.COURSE_ID = c.COURSE_ID
@@ -182,7 +182,7 @@ export const getTeachingData = async (roomId, courseId, timeId) => {
 
   const query = `
     SELECT 
-      t.TEACHING_ID AS Id,
+      t.ID AS Id,
       t.DESCRIPTION AS Description,
       t.TEACHER_ID AS TeacherId,
       t.CREATED_BY AS CreatedBy,
@@ -230,7 +230,8 @@ export const getTeachingData = async (roomId, courseId, timeId) => {
     JOIN ROOM r ON t.ROOM_ID = r.ID
     JOIN COURSES c ON t.COURSE_ID = c.ID
     JOIN TIME tm ON t.TIME_ID = tm.ID
-    LEFT JOIN BATCH b ON t.BATCH_ID = b.ID
+    LEFT JOIN CLASS cl ON t.CLASS_ID = cl.ID
+    LEFT JOIN BATCH b ON b.BATCH_NAME = cl.BATCH
     LEFT JOIN ACADEMIC_SETTING a ON b.ACADEMIC_ID = a.ID
     LEFT JOIN SEMESTER s ON a.SEMESTER_ID = s.ID
 

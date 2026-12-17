@@ -4,7 +4,7 @@ export class Teacher {
   // Get all teachers
   static async getAll() {
     try {
-      const [rows] = await db.query("SELECT * FROM Teachers");
+      const [rows] = await db.query("SELECT * FROM TEACHERS");
       return rows;
     } catch (error) {
       throw new Error("Database Error: " + error.message);
@@ -14,7 +14,7 @@ export class Teacher {
   // Get a teacher by ID
   static async getById(id) {
     try {
-      const [rows] = await db.query("SELECT * FROM Teachers WHERE Id = ?", [id]);
+      const [rows] = await db.query("SELECT * FROM TEACHERS WHERE Id = ?", [id]);
       return rows.length > 0 ? rows[0] : null;
     } catch (error) {
       throw new Error("Database Error: " + error.message);
@@ -25,7 +25,7 @@ export class Teacher {
   static async create(name, email, createdBy) {
     try {
       const [result] = await db.query(
-        "INSERT INTO Teachers (Name, Email, CreatedBy) VALUES (?, ?, ?)",
+        "INSERT INTO TEACHERS (Name, Email, CreatedBy) VALUES (?, ?, ?)",
         [name, email, createdBy]
       );
       return result.insertId;
@@ -38,7 +38,7 @@ export class Teacher {
   static async update(id, name, email, updatedBy) {
     try {
       await db.query(
-        "UPDATE Teachers SET Name = ?, Email = ?, UpdatedBy = ? WHERE Id = ?",
+        "UPDATE TEACHERS SET Name = ?, Email = ?, UpdatedBy = ? WHERE Id = ?",
         [name, email, updatedBy, id]
       );
       return true;
@@ -50,7 +50,7 @@ export class Teacher {
   // Delete a teacher
   static async delete(id) {
     try {
-      await db.query("DELETE FROM Teachers WHERE Id = ?", [id]);
+      await db.query("DELETE FROM TEACHERS WHERE Id = ?", [id]);
       return true;
     } catch (error) {
       throw new Error("Database Error: " + error.message);

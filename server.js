@@ -69,7 +69,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // ======================
 // Import auth routes FIRST
 import authRoute from './routes/auth.routes.js';
-app.use("/", authRoute);  // This should handle login/register
+app.use('/api', authRoute);
 
 // Then import all other routes
 import routes from "./routes/index.js"
@@ -88,6 +88,7 @@ import score from './routes/score.routes.js';
 import subject from './routes/subject.routes.js';
 import menuRoutes from './routes/menu.routes.js';
 import uImage from './routes/uimag.routes.js'
+import files from './routes/files.routes.js';
 import studentScore from './routes/studentScore.routes.js';
 import TelegramStore  from "./routes/telegram_store.routes.js";
 // import Attendance  from "./routes/attendance.routes.js";
@@ -108,6 +109,7 @@ app.use('/', score);
 app.use('/', subject);
 app.use('/', menuRoutes);
 app.use('/', uImage);
+app.use('/', files);
 app.use('/', studentScore);
 app.use('/', TelegramStore);
 

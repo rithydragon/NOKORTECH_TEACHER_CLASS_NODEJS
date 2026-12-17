@@ -1375,7 +1375,7 @@ WHERE U.ID = ?;
 
 
     // static async findByEmail(email) {
-    //     const [rows] = await db.execute("SELECT * FROM users WHERE email = ?", [email]);
+    //     const [rows] = await db.execute("SELECT * FROM USERS WHERE email = ?", [email]);
     //     return rows[0];
     // }
 
@@ -1428,13 +1428,13 @@ WHERE U.ID = ?;
     }
     static async incrementFailedAttempts(userId) {
         await db.execute(
-            'UPDATE users SET failed_attempts = failed_attempts + 1 WHERE id = ?',
+            'UPDATE USERS SET failed_attempts = failed_attempts + 1 WHERE id = ?',
             [userId]
         );
 
         // Check if account should be locked
         const [result] = await db.execute(
-            'UPDATE users SET account_locked = 1 WHERE id = ? AND failed_attempts >= 5',
+            'UPDATE USERS SET account_locked = 1 WHERE id = ? AND failed_attempts >= 5',
             [userId]
         );
 
@@ -1443,7 +1443,7 @@ WHERE U.ID = ?;
 
     static async resetFailedAttempts(userId) {
         await db.execute(
-            'UPDATE users SET failed_attempts = 0 WHERE id = ?',
+            'UPDATE USERS SET failed_attempts = 0 WHERE id = ?',
             [userId]
         );
     }

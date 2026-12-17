@@ -11,7 +11,7 @@ export const checkPermission = (requiredPermission) => async (req, res, next) =>
         const userId = req.user.id; // Get logged-in user ID from the token
 
         // Get the user's role ID
-        const [userRole] = await pool.execute("SELECT role_id FROM users WHERE id = ?", [userId]);
+        const [userRole] = await pool.execute("SELECT role_id FROM USERS WHERE id = ?", [userId]);
         if (userRole.length === 0) {
             return res.status(404).json({ message: "User not found" });
         }
@@ -20,8 +20,8 @@ export const checkPermission = (requiredPermission) => async (req, res, next) =>
 
         // Fetch permissions for this role
         const [permissions] = await pool.execute(
-            `SELECT p.name FROM permissions p 
-             JOIN role_permissions rp ON p.id = rp.permission_id 
+            `SELECT p.name FROM PERMISSIONS p 
+             JOIN ROLE_PERMISSIONS rp ON p.id = rp.permission_id 
              WHERE rp.role_id = ?`, 
             [roleId]
         );

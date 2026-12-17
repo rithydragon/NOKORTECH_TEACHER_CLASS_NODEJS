@@ -55,7 +55,7 @@ class Student {
     return rows;
   }
 
-  static async getAllStudents() {
+  static async getAllSTUDENTS() {
     const queryData22 = `
       SELECT 
           s.ID AS Id,
@@ -236,7 +236,7 @@ ORDER BY s.NAME;
 
   // ✅ Create a new student
   static async create(student) {
-    const sql = `INSERT INTO Students (Code, StudentCode, FName, LName, Email, Gender, dob, CreatedBy) 
+    const sql = `INSERT INTO STUDENTS (Code, StudentCode, FName, LName, Email, Gender, dob, CreatedBy) 
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)`;
     const values = [
       student.Code, student.StudentCode, student.FName, student.LName,
@@ -248,7 +248,7 @@ ORDER BY s.NAME;
 
   // ✅ Update student
   static async update(id, student) {
-    const sql = `UPDATE Students 
+    const sql = `UPDATE STUDENTS 
                  SET Code=?, StudentCode=?, FName=?, LName=?, Email=?, Gender=?, dob=?, UpdatedBy=? 
                  WHERE Id=?`;
     const values = [
@@ -260,19 +260,19 @@ ORDER BY s.NAME;
 
   // ✅ Delete student
   static async delete(id) {
-    await db.query("DELETE FROM Students WHERE Id = ?", [id]);
+    await db.query("DELETE FROM STUDENTS WHERE Id = ?", [id]);
   }
 
   // ✅ Bulk delete students
   static async bulkDelete(ids) {
     const placeholders = ids.map(() => "?").join(",");
-    const sql = `DELETE FROM Students WHERE Id IN (${placeholders})`;
+    const sql = `DELETE FROM STUDENTS WHERE Id IN (${placeholders})`;
     await db.query(sql, ids);
   }
 
   // ✅ Count total students
   static async count() {
-    const [rows] = await db.query("SELECT COUNT(*) AS total FROM Students");
+    const [rows] = await db.query("SELECT COUNT(*) AS total FROM STUDENTS");
     return rows[0].total;
   }
 

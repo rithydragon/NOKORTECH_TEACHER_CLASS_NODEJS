@@ -32,10 +32,10 @@ const teachingQueryData = `
     u1.Name AS AssignedByAdmin,
     u1.Email AS AssignedByEmail,
     u1.Role AS AssignedByRole
-  FROM Teachings t
-  JOIN ClassAssign ca ON t.Id = ca.ClassId
-  JOIN Teachers tc ON ca.TeacherId = tc.Id
-  JOIN Users u1 ON ca.AssignedBy = u1.Id
+  FROM TEACHINGS t
+  JOIN CLASSASSIGN ca ON t.Id = ca.ClassId
+  JOIN TEACHERS tc ON ca.TeacherId = tc.Id
+  JOIN USERS u1 ON ca.AssignedBy = u1.Id
 `;
 
 export class ClassAssignment {
@@ -49,7 +49,7 @@ export class ClassAssignment {
 
       // Insert the assignment
       const [result] = await db.query(
-        "INSERT INTO ClassAssign (TeacherId, ClassId, AssignedBy) VALUES (?, ?, ?)",
+        "INSERT INTO CLASSASSIGN (TeacherId, ClassId, AssignedBy) VALUES (?, ?, ?)",
         [teacherId, classId, assignedBy]
       );
 

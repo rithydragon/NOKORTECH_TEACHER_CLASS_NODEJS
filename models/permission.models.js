@@ -3,8 +3,8 @@
 // export default class Permission {
 //     static async getPermissionsByRole(roleId) {
 //         const [rows] = await db.execute(`
-//             SELECT p.name FROM permissions p
-//             JOIN role_permissions rp ON p.id = rp.permission_id
+//             SELECT p.name FROM PERMISSIONS p
+//             JOIN ROLE_PERMISSIONS rp ON p.id = rp.permission_id
 //             WHERE rp.role_id = ?`, [roleId]);
 //         return rows.map(p => p.name);
 //     }
@@ -20,8 +20,8 @@ class Permission {
      */
     static async getPermissionsByRole(roleId) {
         const [permissions] = await db.execute(
-            `SELECT p.name FROM permissions p 
-             JOIN role_permissions rp ON p.id = rp.permission_id 
+            `SELECT p.name FROM PERMISSIONS p 
+             JOIN ROLE_PERMISSIONS rp ON p.id = rp.permission_id 
              WHERE rp.role_id = ?`, 
             [roleId]
         );

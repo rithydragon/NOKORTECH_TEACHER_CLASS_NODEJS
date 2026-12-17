@@ -16,6 +16,8 @@ import AuthController from '../auth/auth.controller.js';
 import multer from 'multer';
 // const upload = multer({ dest: 'uploads/users/' });
 import upload from "../middlewares/upload.middlewares.js";
+import uploadFiles from "../middlewares/upload_files.middleware.js";
+import FilesController from '../controllers/files.controller.js';
 
 // router.use(checkPermission());  // This will check permissions for every route dynamically
 router.use(authenticate); // Apply authentication middleware to all routes
@@ -31,6 +33,8 @@ router.get('/protected-route', authenticate, (req, res) => {
 router.post('/api/user/list', authenticate,getAllUsers);
 router.post('/api/user/create',authenticate, upload.single('Image'),compressImage, createUser);
 router.post('/api/user/upload_avatar', upload.single('Image'), UImageController.uploadImageAvatar);
+router.post('/api/users/upload_file', authenticate, uploadFiles.single('File'), FilesController.uploadUserFile);
+router.post('/api/users/files/create', authenticate, uploadFiles.single('File'), FilesController.uploadUserFile);
 router.put("/api/user/:id/phone",authenticate, updateUserPhoneNumber);
 router.post("/api/user/:id/image",authenticate, upload.single("Image"), updateUserImage);
 router.get('/api/users/profile/:id', getUserById);
