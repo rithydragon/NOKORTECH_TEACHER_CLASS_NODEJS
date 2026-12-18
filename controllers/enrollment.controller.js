@@ -10,26 +10,36 @@ const toDate = (value) => {
   return new Date().toISOString().slice(0, 10);
 };
 
-// POST /api/enrollment/list  { page, size?, pageSize?, search?, status? }
 export const list = async (req, res) => {
   try {
     const page = Number(req.body.page || req.query.page || 1);
-    const limit = Number(req.body.size || req.body.pageSize || req.query.size || req.query.pageSize || 10);
+    const limit = Number(
+      req.body.size ||
+      req.body.pageSize ||
+      req.query.size ||
+      req.query.pageSize ||
+      10
+    );
+
     const search = req.body.search || req.query.search || "";
     const status = req.body.status || req.query.status || "";
 
-    const { rows, total } = await Enrollment.getAll({ page, limit, search, status });
-
-    return res.json({
-      success: true,
-      data: rows,
-      pagination: {
-        totalItems: total,
-        totalPages: Math.ceil(total / limit),
-        currentPage: page,
-        pageSize: limit,
-      },
+    const { rows, total } = await Enrollment.getAll({
+      page,
+      limit,
+      search,
+      status,
     });
+
+    return res.json([
+      ...rows,
+      {
+        Records: total,
+        TotalRecord: Math.ceil(total / limit),
+        Pages: limit,
+      },
+    ]);
+
   } catch (error) {
     console.error("Error listing enrollments:", error);
     return errorResponse(res, 500, error.message);
