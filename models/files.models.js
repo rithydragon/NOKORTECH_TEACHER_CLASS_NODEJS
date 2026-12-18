@@ -60,3 +60,5 @@ export const deleteFile = async (id) => {
   const [result] = await db.execute('DELETE FROM FILES WHERE ID = ?', [id]);
   return result;
 };
+
+export default { createFile, listFiles, getFileById, updateFile, deleteFile };
