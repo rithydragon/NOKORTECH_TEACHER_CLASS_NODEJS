@@ -1,5 +1,3 @@
-
-import cors from 'cors';
 const allowedOrigins = [
   process.env.CLIENT_URL,
   'http://localhost:3000',
@@ -12,44 +10,47 @@ const allowedOrigins = [
 ].filter(Boolean);
 
 const corsOptions = {
-    origin(origin, callback) {
-      // Allow server-to-server requests and tools without an Origin.
-      if (!origin) {
-        return callback(null, true);
-      }
+  origin(origin, callback) {
+    // Allow requests without Origin (server-to-server).
+    if (!origin) {
+      return callback(null, true);
+    }
 
-      // Development only.
-      if (process.env.NODE_ENV !== 'production') {
-        return callback(null, true);
-      }
+    // Allow all origins in development.
+    if (process.env.NODE_ENV !== 'production') {
+      return callback(null, true);
+    }
 
-      if (allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
 
-      console.error('Blocked CORS origin:', origin);
+    console.error('Blocked CORS origin:', origin);
 
-      return callback(new Error('Not allowed by CORS'));
-    },
+    return callback(null, false);
+  },
 
-    credentials: true,
+  credentials: true,
 
-    methods: [
-      'GET',
-      'POST',
-      'PUT',
-      'PATCH',
-      'DELETE',
-      'OPTIONS'
-    ],
+  methods: [
+    'GET',
+    'POST',
+    'PUT',
+    'PATCH',
+    'DELETE',
+    'OPTIONS'
+  ],
 
-    allowedHeaders: [
-      'Content-Type',
-      'Authorization',
-      'X-Requested-With',
-      'rty_lang',
-      'rty_device_id'
-    ],
-}
+  allowedHeaders: [
+    'Accept',
+    'Content-Type',
+    'Authorization',
+    'X-Requested-With',
+    'rty_lang',
+    'rty_device_id'
+  ],
+
+  optionsSuccessStatus: 204
+};
 
 export default corsOptions;
