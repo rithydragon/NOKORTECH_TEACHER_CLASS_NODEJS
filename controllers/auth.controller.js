@@ -185,6 +185,13 @@ function clean(value) {
   return PLACEHOLDERS.has(text.toLowerCase()) ? null : text;
 }
 
+function isUserActive(user) {
+  if (!user) return false;
+  const value = user.IsActive ?? user.UserActive ?? user.IS_ACTIVE ?? user.LogonStatus;
+  if (value === undefined || value === null) return true;
+  return value === true || value === 1 || value === '1' || value === 'true';
+}
+
 // Relies on `app.set('trust proxy', <hops>)`: req.ip then resolves the real client from
 // X-Forwarded-For. Reading the header directly would let a client spoof its IP and
 // bypass the per-IP rate limits.
@@ -440,7 +447,7 @@ async function authenticateAuthLogin(body, req) {
     });
   }
 
-  if (!user.IsActive) throw new AuthError(403, 'account_inactive', 'ACCOUNT_INACTIVE');
+  if (!isUserActive(user)) throw new AuthError(403, 'account_inactive', 'ACCOUNT_INACTIVE');
 
   await clearFailedAttempts(user.UserId);
   if (!(await AuthsModel.updateLastLogin(user.UserId))) {
@@ -477,7 +484,7 @@ async function validateRefresh(token) {
   if (!records.length) throw new AuthError(401, 'invalid_grant', 'SESSION_ENDED');
 
   const user = await User.findByPk(userId);
-  if (!user || !user.IsActive) throw invalid();
+  if (!user || !isUserActive(user)) throw invalid();
 
   return { user, remember: decoded.remember, token };
 }

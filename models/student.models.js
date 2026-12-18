@@ -21,7 +21,7 @@ class Student {
         s.CREATED_DATE AS StudentCreatedDate,
         s.UPDATED_DATE AS StudentUpdatedDate,
         c.ID AS ClassID,
-        c.NAME AS ClassName,
+        c.CODE AS ClassName,
         co.ID AS CourseID,
         co.TITLE AS CourseName,
         d.ID AS DepartmentID,
@@ -55,6 +55,10 @@ class Student {
     return rows;
   }
 
+  static async getAllStudents() {
+    return this.getAllSTUDENTS();
+  }
+
   static async getAllSTUDENTS() {
     const queryData22 = `
       SELECT 
@@ -73,7 +77,7 @@ class Student {
           s.UPDATED_DATE AS StudentUpdatedDate,
           
           c.ID AS ClassId,
-          c.NAME AS ClassName,
+          c.CODE AS ClassName,
     
           co.ID AS CourseId,
           co.TITLE AS CourseName,
@@ -122,7 +126,7 @@ class Student {
 
     -- Class/Course info
     c.ID AS ClassId,
-    c.NAME AS ClassName,
+    c.CODE AS ClassName,
     co.ID AS CourseId,
     co.TITLE AS CourseName,
     
@@ -144,12 +148,12 @@ class Student {
     
     -- Score aggregates
     COALESCE(SUM(CASE 
-        WHEN ss.COURSE_ID IN (1, 3, 5) THEN ss.SCORE 
+        WHEN ss.SUBJECT_ID IN (1, 3, 5) THEN ss.SCORE 
         ELSE 0 
     END), 0) AS MidtermTotal,
     
     COALESCE(SUM(CASE 
-        WHEN ss.COURSE_ID IN (2, 4, 6) THEN ss.SCORE 
+        WHEN ss.SUBJECT_ID IN (2, 4, 6) THEN ss.SCORE 
         ELSE 0 
     END), 0) AS FinalTotal,
     
@@ -174,7 +178,7 @@ LEFT JOIN STUDENT_SCORE ss ON s.ID = ss.STUDENT_ID
 GROUP BY 
     s.ID, s.CODE, s.NAME, s.NAME_ENGLISH, s.EMAIL, s.GENDER, s.DOB, s.POD,
     s.ADDRESS, s.PHONE_NUMBER, s.STATUS, s.CREATED_DATE, s.UPDATED_DATE,
-    c.ID, c.NAME, co.ID, co.TITLE, d.ID, d.NAME, acad.ID, acad.NAME,
+    c.ID, c.CODE, co.ID, co.TITLE, d.ID, d.NAME, acad.ID, acad.NAME,
     sm.ID, sm.NAME, uc.ID, uc.USERNAME, uu.ID, uu.USERNAME
 
 ORDER BY s.NAME;
@@ -316,7 +320,7 @@ ORDER BY s.NAME;
           s.CREATED_DATE AS StudentCreatedDate,
           s.UPDATED_DATE AS StudentUpdatedDate,
           c.ID AS ClassID,
-          c.NAME AS ClassName,
+          c.CODE AS ClassName,
           co.ID AS CourseID,
           co.TITLE AS CourseName,
           d.ID AS DepartmentID,

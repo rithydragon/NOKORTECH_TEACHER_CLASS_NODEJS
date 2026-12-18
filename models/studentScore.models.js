@@ -36,31 +36,28 @@ class StudentScore {
 
         try {
             // Validate required fields
-            if (!student_id || !course_id || score === undefined) {
+            if (!student_id || !subject_id || score === undefined) {
                 throw new Error('Missing required fields (student_id, subject_id, score)');
             }
 
             const queryData = `
-                INSERT INTO STUDENT_SCORE  
-                    (STUDENT_ID, SUBJECT_ID, COURSE_ID, CLASS_ID, ACADEMIC_ID, SEMESTER_ID, SCORE, MIDTERM, FINAL, RANKING, EXAM_DATE, IS_CREATED, NOTE, CREATED_BY)  
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO STUDENT_SCORE
+                    (STUDENT_ID, SUBJECT_ID, CLASS_ID, ACADEMIC_ID, SEMESTER_ID, SCORE, RANKING, EXAM_DATE, IS_CREATED, NOTE, CREATED_BY)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     `;
             const [result] = await db.execute(queryData,
                 [
                     student_id,
-                    subject_id || null,
-                    course_id,
+                    subject_id,
                     class_id || null,
                     academic_id || null,
                     semester_id || null,
-                    score || null,
-                    midterm || null,
-                    final || null,
+                    score ?? null,
                     ranking || null,
                     exam_date || null,
-                    is_new = is_new ? 1 : 0,
-                    note,
-                    created_by
+                    is_new ? 1 : 0,
+                    note || null,
+                    created_by || null
                 ]
             );
 
@@ -83,16 +80,16 @@ class StudentScore {
         });
 
         const query = `
-            UPDATE STUDENT_SCORE SET 
-            SUBJECT_ID = ?, COURSE_ID = ?, CLASS_ID = ?, SEMESTER_ID = ?, ACADEMIC_ID = ?,
-            SCORE = ?, MIDTERM = ?, FINAL = ?, RANKING = ?, EXAM_DATE = ?, NOTE = ?,
+            UPDATE STUDENT_SCORE SET
+            SUBJECT_ID = ?, CLASS_ID = ?, SEMESTER_ID = ?, ACADEMIC_ID = ?,
+            SCORE = ?, RANKING = ?, EXAM_DATE = ?, NOTE = ?,
             IS_EDITED = TRUE, UPDATED_BY = ?, UPDATED_DATE = CURRENT_TIMESTAMP
             WHERE ID = ? AND STUDENT_ID = ?
         `;
 
         const [result] = await db.execute(query, [
-            subject_id ?? null, course_id ?? null, class_id ?? null, semester_id ?? null, academic_id ?? null,
-            score ?? null, midterm ?? null, final ?? null, ranking ?? null, exam_date ?? null,
+            subject_id ?? null, class_id ?? null, semester_id ?? null, academic_id ?? null,
+            score ?? null, ranking ?? null, exam_date ?? null,
             note?.trim() || null, updated_by ?? null, id, student_id
         ]);
 
@@ -191,17 +188,12 @@ class StudentScore {
                 SEM.ID AS SemesterId,
                 SEM.NAME AS SemesterName,
                 SS.SCORE AS Score,
-                SS.MIDTERM AS Midterm,
-                SS.FINAL AS Final,
                 SS.RANKING AS Ranking,
                 SS.EXAM_DATE AS ExamDate,
                 SS.IS_EDITED AS IsEdited,
                 SS.NOTE AS Note,
                 SS.CREATED_DATE AS CreatedDate,
-                SS.UPDATED_DATE AS UpdatedDate,
-                CS.ID AS CourseId,
-                CS.TITLE AS CourseName,
-                CS.TITLE_ENGLISH AS CourseEnglishName
+                SS.UPDATED_DATE AS UpdatedDate
             FROM 
                 STUDENT_SCORE SS
             LEFT JOIN 
@@ -214,8 +206,6 @@ class StudentScore {
                 ACADEMIC_SETTING A ON SS.ACADEMIC_ID = A.ID
             LEFT JOIN 
                 SEMESTER SEM ON SS.SEMESTER_ID = SEM.ID
-            LEFT JOIN
-                COURSES CS ON SS.COURSE_ID = CS.ID
             WHERE 
                 SS.STUDENT_ID = ?  -- Replace 123 with the actual student ID
             ORDER BY 
@@ -418,14 +408,14 @@ class StudentScore {
                     U.NAME_ENGLISH AS NameEnglish,
                         U.USERNAME AS Username,
                             U.EMAIL AS Email,
-                                C.NAME AS ClassName,
+                                C.CODE AS ClassName,
                                     SS.SCORE AS Score,
                                         RANK() OVER(ORDER BY SS.SCORE DESC) AS SubjectRank
     FROM STUDENT_SCORE SS
     JOIN USERS U ON SS.STUDENT_ID = U.ID
     JOIN CLASS C ON SS.CLASS_ID = C.ID
     WHERE SS.SUBJECT_ID = ?
-            AND SS.SEMESTER = ?
+            AND SS.SEMESTER_ID = ?
                 AND SS.ACADEMIC_ID = ?
                     ORDER BY SS.SCORE DESC
                         `;
@@ -442,13 +432,13 @@ class StudentScore {
     static async updateStudentRanks(rankedStudents, classId, semesterId, academicId) {
         const updatePromises = rankedStudents.map(async (student) => {
             await db.query(`
-                    UPDATE STUDENT_SCORE 
+                    UPDATE STUDENT_SCORE
                     SET RANKING = ?
             WHERE STUDENT_ID = ?
                 AND CLASS_ID = ?
-                    AND SEMESTER = ?
+                    AND SEMESTER_ID = ?
                         AND ACADEMIC_ID = ?
-                            `, [student.rank, student.student_id, classId, semesterId, academicId]);
+                            `, [student.rank, student.UserId, classId, semesterId, academicId]);
         });
 
         await Promise.all(updatePromises);
@@ -458,13 +448,13 @@ class StudentScore {
     static async updateSubjectRanks(rankedStudents, subjectId, semesterId, academicId) {
         const updatePromises = rankedStudents.map(async (student) => {
             await db.query(`
-                    UPDATE STUDENT_SCORE 
+                    UPDATE STUDENT_SCORE
                     SET RANKING = ?
             WHERE STUDENT_ID = ?
                 AND SUBJECT_ID = ?
-                    AND SEMESTER = ?
+                    AND SEMESTER_ID = ?
                         AND ACADEMIC_ID = ?
-                            `, [student.subject_rank, student.student_id, subjectId, semesterId, academicId]);
+                            `, [student.SubjectRank, student.UserId, subjectId, semesterId, academicId]);
         });
 
         await Promise.all(updatePromises);
@@ -474,24 +464,24 @@ class StudentScore {
     static async getStudentRankingSummary(studentId, academicId) {
         const query = `
                 SELECT
-        ss.SEMESTER,
+        ss.SEMESTER_ID,
             sem.NAME AS semester_name,
                 ss.CLASS_ID,
-                c.NAME AS class_name,
+                c.CODE AS class_name,
                     ss.SUBJECT_ID,
                     subj.NAME AS subject_name,
                         ss.SCORE,
                         ss.RANKING,
-                        COUNT(*) OVER(PARTITION BY ss.SEMESTER, ss.CLASS_ID) AS class_size,
-                            ROUND((COUNT(*) OVER(PARTITION BY ss.SEMESTER, ss.CLASS_ID) - ss.RANKING + 1) /
-                            COUNT(*) OVER(PARTITION BY ss.SEMESTER, ss.CLASS_ID) * 100, 2) AS percentile
+                        COUNT(*) OVER(PARTITION BY ss.SEMESTER_ID, ss.CLASS_ID) AS class_size,
+                            ROUND((COUNT(*) OVER(PARTITION BY ss.SEMESTER_ID, ss.CLASS_ID) - ss.RANKING + 1) /
+                            COUNT(*) OVER(PARTITION BY ss.SEMESTER_ID, ss.CLASS_ID) * 100, 2) AS percentile
                 FROM STUDENT_SCORE ss
-                JOIN SEMESTER sem ON ss.SEMESTER = sem.ID
+                JOIN SEMESTER sem ON ss.SEMESTER_ID = sem.ID
                 JOIN CLASS c ON ss.CLASS_ID = c.ID
                 JOIN SUBJECTS subj ON ss.SUBJECT_ID = subj.ID
                 WHERE ss.STUDENT_ID = ?
             AND ss.ACADEMIC_ID = ?
-                ORDER BY ss.SEMESTER, ss.RANKING
+                ORDER BY ss.SEMESTER_ID, ss.RANKING
                     `;
 
         const [results] = await db.query(query, [studentId, academicId]);
@@ -502,7 +492,7 @@ class StudentScore {
     static async getClassRankingTrends(classId, academicId) {
         const query = `
         SELECT
-        SS.SEMESTER,
+        SS.SEMESTER_ID,
             SEM.NAME AS SemesterName,
                 U.ID AS UserId,
                     U.USER_CODE AS UserCode,
@@ -511,14 +501,14 @@ class StudentScore {
                                 U.USERNAME AS Username,
                                     U.EMAIL AS Email,
                                         SUM(SS.SCORE) AS TotalScore,
-                                            RANK() OVER(PARTITION BY SS.SEMESTER ORDER BY SUM(SS.SCORE) DESC) AS SemesterRank
+                                            RANK() OVER(PARTITION BY SS.SEMESTER_ID ORDER BY SUM(SS.SCORE) DESC) AS SemesterRank
     FROM STUDENT_SCORE SS
     JOIN USERS U ON SS.STUDENT_ID = U.ID
-    JOIN SEMESTER SEM ON SS.SEMESTER = SEM.ID
+    JOIN SEMESTER SEM ON SS.SEMESTER_ID = SEM.ID
     WHERE SS.CLASS_ID = ?
             AND SS.ACADEMIC_ID = ?
-                GROUP BY SS.SEMESTER, SEM.NAME, U.ID, U.USER_CODE, U.NAME, U.NAME_ENGLISH, U.USERNAME, U.EMAIL
-    ORDER BY SS.SEMESTER, SemesterRank
+                GROUP BY SS.SEMESTER_ID, SEM.NAME, U.ID, U.USER_CODE, U.NAME, U.NAME_ENGLISH, U.USERNAME, U.EMAIL
+    ORDER BY SS.SEMESTER_ID, SemesterRank
             `;
 
         const [results] = await db.query(query, [classId, academicId]);

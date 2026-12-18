@@ -9,7 +9,7 @@ export const createStudentScore111 = async (req, res) => {
     const { StudentId, SubjectId, CourseId, ClassId, SemesterId, AcademicId, Score, Midterm, Final, Ranking, ExamDate, IsCreate, Note } = req.body;
 
     // Validate required fields
-    if (!StudentId || !CourseId || Score === undefined) {
+    if (!StudentId || !SubjectId || Score === undefined) {
       return res.status(400).json({
         success: false,
         error: 'Missing required fields (StudentId, SubjectId, Score)'
@@ -57,7 +57,7 @@ export const createStudentScore = async (req, res) => {
     Score, Midterm, Final, Ranking, ExamDate, IsCreate, Note
   } = req.body;
 
-  if (!StudentId || !CourseId || Score === undefined) {
+  if (!StudentId || !SubjectId || Score === undefined) {
     return res.status(400).json({
       success: false,
       error: 'Missing required fields (StudentId, SubjectId, Score)'
@@ -220,8 +220,8 @@ export const createAllScores = async (req, res) => {
           Final != null ? Number(Final) : null,
           Ranking ?? null,
           ExamDate ?? null,
+          is_new === true || is_new === 'true',
           Note ?? '',
-          is_new = true,
           created_by
         )
       )
@@ -462,7 +462,7 @@ export const studentScore = async (req, res) => {
   console.log('SubjectId:', SubjectId);
   console.log('AcademicId:', AcademicId);
   console.log('SemesterId:', SemesterId);
-  const students = await StudentScore.getRankedStudents(ClassId, SubjectId, AcademicId, SemesterId);
+  const students = await StudentScore.getRankedStudents(ClassId, SubjectId, SemesterId, AcademicId);
   const totalStudents = students.length;
 
   const q1Index = Math.floor(totalStudents * 0.25);
@@ -503,7 +503,7 @@ export const studentScore11 = async (req, res) => {
     console.log('AcademicId:', AcademicId);
     console.log('SemesterId:', SemesterId);
 
-    const students = await StudentScore.getRankedStudents(ClassId, SubjectId, AcademicId, SemesterId);
+    const students = await StudentScore.getRankedStudents(ClassId, SubjectId, SemesterId, AcademicId);
     console.log("Fetched students:", students.length);
     const totalStudents = students.length;
 
