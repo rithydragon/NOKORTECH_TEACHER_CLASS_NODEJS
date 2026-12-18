@@ -128,24 +128,6 @@ export const updateAllTEACHINGS = async (updates) => {
 };
 
 
-
-// // models/teachingModel.js
-// const db = require('../config/db'); // Assuming you have a db config file with mysql2
-
-// const updateTeaching = async (teachingId, roomId, courseId, timeId, teacherId, description) => {
-//     const [rows] = await db.execute(
-//         `UPDATE TEACHING
-//         SET ROOM_ID = ?, COURSE_ID = ?, TIME_ID = ?, TEACHER_ID = ?, DESCRIPTION = ?
-//         WHERE TEACHING_ID = ?`,
-//         [roomId, courseId, timeId, teacherId, description, teachingId]
-//     );
-//     return rows;
-// };
-
-// module.exports = { updateTeaching };
-
-
-
 // Function to fetch teaching data with filters
 export const getTeachingDataqqqq = async (roomId, courseId, timeId) => {
   const query = `

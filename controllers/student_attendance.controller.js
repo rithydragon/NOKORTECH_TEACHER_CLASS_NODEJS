@@ -16,7 +16,7 @@ class StudentAttendanceController {
   // // const { studentId, date, typeId, notes } = req.body;
 
   // // await pool.query(
-  // //   `INSERT INTO student_attendance (student_id, attendance_date, attendance_type_id, notes) VALUES (?, ?, ?, ?)`,
+  // //   `INSERT INTO STUDENT_ATTENDANCE (student_id, attendance_date, attendance_type_id, notes) VALUES (?, ?, ?, ?)`,
   // //   [studentId, date, typeId, notes]
   // // );
 

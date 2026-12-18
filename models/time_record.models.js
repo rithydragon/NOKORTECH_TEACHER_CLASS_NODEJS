@@ -63,7 +63,7 @@ class ProfessorTeachingModel {
     return result.insertId;
   }
 
-  // Update teaching record
+  // Update TEACHING record
   static async updateTeachingRecord(id, recordData) {
     const [result] = await pool.query('UPDATE PROFESSOR_TEACHING_HOURS SET ? WHERE ID = ?', [recordData, id]);
     return result.affectedRows;

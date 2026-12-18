@@ -29,6 +29,7 @@ router.put("/api/teachings/update_all", authenticate, updateAllTeachingsControll
 router.post('/api/teaching/list',authenticate, getTeachingList);
 
 // Route to fetch room data
+router.post('/api/room/list', authenticate, getRoomData);
 router.get('/api/room/list', getRoomData);
 
 // Route to fetch time data

@@ -180,9 +180,6 @@ import { getTeachingData } from '../models/teaching.models.js';
 
 export const getTeachingList = async (req, res) => {
   const { Room: roomId, Course: courseId, Time: timeId } = req.body;
-
-  console.log( "Req : ", req.body)
-  
   try {
     const teachingData = await getTeachingData(roomId, courseId, timeId);
 
@@ -212,16 +209,25 @@ export const getTeachingList = async (req, res) => {
 
 
 // controllers/teachingController.js
-import { getRooms } from '../models/room.models.js';
+import { getRooms, listRooms } from '../models/room.models.js';
 import { getTimeSlots } from '../models/time.models.js';
+import { parseDataSender, sendList } from '../utils/dataList.utils.js';
 
 // Controller to fetch room and time data
 export const getRoomData = async (req, res) => {
   try {
-    const rooms = await getRooms(); // Fetch rooms
-    res.status(200).json(rooms); // Send rooms data as JSON response
+    const dataSender = parseDataSender(req.body ?? {});
+    const rows = req.method === 'POST' ? await listRooms() : await getRooms();
+    if (req.method === 'POST') {
+      return sendList(res, rows, {
+        DataSender: dataSender,
+        SearchFields: ['Id', 'RoomName', 'RoomType', 'Floor'],
+        OrderByField: dataSender.OrderBy || 'Id'
+      });
+    }
+    res.status(200).json(rows);
   } catch (error) {
-    res.status(500).json({ message: 'Error fetching room data', error });
+    res.status(500).json({ message: 'Error fetching room data', error: error.message });
   }
 };
 

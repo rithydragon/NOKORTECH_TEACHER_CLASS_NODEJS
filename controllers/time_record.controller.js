@@ -1,6 +1,22 @@
 import ProfessorTeachingModel from '../models/time_record.models.js';
+import { listTimes } from '../models/time.models.js';
+import { parseDataSender, sendList } from '../utils/dataList.utils.js';
 
 class ProfessorTeachingController {
+  static async list(req, res) {
+    try {
+      const dataSender = parseDataSender(req.body ?? {});
+      const rows = await listTimes();
+      return sendList(res, rows, {
+        DataSender: dataSender,
+        SearchFields: ['Id', 'TimeSlot', 'DayOfWeek'],
+        OrderByField: dataSender.OrderBy || 'Id'
+      });
+    } catch (error) {
+      return res.status(500).json({ Success: false, Status: 'Error', Message: error.message, Data: [] });
+    }
+  }
+
   // Get professor teaching summary
   static async getTeachingSummary(req, res) {
     try {
@@ -87,7 +103,7 @@ class ProfessorTeachingController {
     }
   }
 
-  // Update teaching record
+  // Update TEACHING record
   static async updateRecord(req, res) {
     try {
       const { recordId } = req.params;
@@ -111,7 +127,7 @@ class ProfessorTeachingController {
       console.error('Error updating teaching record:', error);
       res.status(500).json({
         success: false,
-        message: 'Failed to update teaching record',
+        message: 'Failed to update TEACHING record',
         error: process.env.NODE_ENV === 'development' ? error.message : undefined,
         code: 'SERVER_ERROR'
       });

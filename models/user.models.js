@@ -11,6 +11,58 @@ class User {
     //     return result.insertId;
     // }
 
+    static async listUsers() {
+        const query = `
+            SELECT
+                U.ID AS Id,
+                U.USER_CODE AS UserCode,
+                U.NAME AS Name,
+                U.NAME_ENGLISH AS NameEnglish,
+                U.USERNAME AS Username,
+                U.EMAIL AS Email,
+                U.GENDER AS Gender,
+                U.USER_TYPE AS UserType,
+                U.DOB AS DateOfBirth,
+                U.POB AS PlaceOfBirth,
+                U.ADDRESS AS Address,
+                U.PHONE_NUMBER AS PhoneNumber,
+                U.LOGON_STATUS AS LogonStatus,
+                U.IS_ACTIVE AS IsActive,
+                U.LAST_LOGIN AS LastLogin,
+                U.CREATED_BY AS CreatedBy,
+                U.CREATED_AT AS CreatedAt,
+                U.UPDATED_BY AS UpdatedBy,
+                U.UPDATED_AT AS UpdatedAt,
+                COALESCE(
+                    (
+                        SELECT JSON_ARRAYAGG(R.ROLE_NAME)
+                        FROM (
+                            SELECT DISTINCT R.ROLE_NAME
+                            FROM USERROLES UR
+                            JOIN ROLES R ON UR.ROLE_ID = R.ID
+                            WHERE UR.USER_ID = U.ID
+                        ) R
+                    ), '[]'
+                ) AS Roles,
+                COALESCE(
+                    (
+                        SELECT JSON_ARRAYAGG(P.PERMISSION_NAME)
+                        FROM (
+                            SELECT DISTINCT P.PERMISSION_NAME
+                            FROM USERROLES UR
+                            JOIN ROLES R ON UR.ROLE_ID = R.ID
+                            JOIN ROLEPERMISSIONS RP ON R.ID = RP.ROLE_ID
+                            JOIN PERMISSIONS P ON RP.PERMISSION_ID = P.ID
+                            WHERE UR.USER_ID = U.ID
+                        ) P
+                    ), '[]'
+                ) AS Permissions
+            FROM USERS U
+        `;
+        const [rows] = await db.query(query);
+        return rows;
+    }
+
     static async findAllUsers22() {
         const queryUser = `
            SELECT 
