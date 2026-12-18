@@ -1,14 +1,16 @@
-import express from "express";
-import bodyParser from "body-parser";
-import cors from "cors";
-import dotenv from "dotenv";
+import 'dotenv/config';
+
+import express from 'express';
+import bodyParser from 'body-parser';
+import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import open from 'open';
-import corsOptions from './web.config.js'
+
+import corsOptions from './web.config.js';
 
 // Initialize app
 const app = express();
@@ -56,7 +58,8 @@ app.use(cors(corsOptions))
 
 
 // Handle preflight requests
-app.options('*', cors());
+// Handle preflight requests using the SAME configuration
+app.options('*', cors(corsOptions));
 
 // ======================
 // 4. STATIC FILES (Moved after CORS)
