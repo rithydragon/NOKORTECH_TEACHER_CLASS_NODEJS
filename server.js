@@ -58,7 +58,7 @@ app.use(cors(corsOptions))
 
 // Handle preflight requests
 // Handle preflight requests using the SAME configuration
-app.options('*', cors(corsOptions));
+// app.options('*', cors(corsOptions));
 
 // ======================
 // 4. STATIC FILES (Moved after CORS)

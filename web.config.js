@@ -5,7 +5,9 @@ const allowedOrigins = [
   'http://localhost:3002',
   'http://localhost:3003',
   'http://localhost:65532',
+  'http://localhost:4000',
   'https://nokortechclass.app.riththydragon.site',
+  'https://nokortechcms.api.riththydragon.site',
   'https://nokortechlmsapp.vercel.app'
 ].filter(Boolean);
 
