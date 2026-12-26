@@ -1,37 +1,62 @@
-import dotenv from 'dotenv';
+// Must stay first: ES imports run before any other code.
+import 'dotenv/config';
+
 import express from 'express';
-import bodyParser from 'body-parser';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import open from 'open';
 
 import corsOptions from './web.config.js';
 
-// Initialize app
+import authRoute from './routes/auth.routes.js';
+import routes from './routes/index.js';
+import notificationRoutes from './routes/notification.routes.js';
+import teaching from './routes/teaching.routes.js';
+import teacherRoutes from './routes/teacher.routes.js';
+import classAssignmentRoutes from './routes/classAssigned.routes.js';
+import user from './routes/user.routes.js';
+import classes from './routes/class.routes.js';
+import courses from './routes/course.routes.js';
+import student from './routes/student.routes.js';
+import enrollment from './routes/enrollment.routes.js';
+import department from './routes/department.routes.js';
+import score from './routes/score.routes.js';
+import subject from './routes/subject.routes.js';
+import menuRoutes from './routes/menu.routes.js';
+import uImage from './routes/uimag.routes.js';
+import files from './routes/files.routes.js';
+import studentScore from './routes/studentScore.routes.js';
+import telegramStore from './routes/telegram_store.routes.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const publicDir = path.join(__dirname, 'public');
+const uploadsDir = path.join(__dirname, 'uploads');
+
+const ENV = process.env.NODE_ENV || 'development';
+const isProd = ENV === 'production';
+const isDevDetail = process.env.NODE_ENV === 'development';
+const PORT = process.env.PORT || 10000;
+
 const app = express();
 
-// Get directory name for ES modules
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// Number of reverse proxies in front of the app.
+app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
 
-// Load environment variables
-dotenv.config();
-
-// ======================
-// 1. SECURITY MIDDLEWARE
-// ======================
+// ---------- Security ----------
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", "'unsafe-inline'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", "data:"],
-      connectSrc: ["'self'", process.env.CLIENT_URL || 'http://localhost:3000']
+      imgSrc: ["'self'", 'data:'],
+      connectSrc: [
+        "'self'",
+        process.env.CLIENT_URL || 'http://localhost:3000'
+      ]
     }
   },
   hsts: {
@@ -41,150 +66,120 @@ app.use(helmet({
   }
 }));
 
-// Trust proxy if behind reverse proxy
-app.set('trust proxy', true);
-
-// ======================
-// 2. BASIC MIDDLEWARE
-// ======================
-app.use(morgan('dev'));
+// ---------- Parsing & logging ----------
+app.use(morgan(isProd ? 'combined' : 'dev'));
+// CORS before parsers, so 400/413 keep CORS headers.
+app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+// ---------- Static ----------
+app.use('/uploads', express.static(uploadsDir, {
+  // Let the frontends on other domains embed files.
+  setHeaders: (res) => {
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  }
+}));
+app.use(express.static(publicDir));
 
-app.use(cors(corsOptions))
-
-
-// Handle preflight requests
-// Handle preflight requests using the SAME configuration
-// app.options('*', cors(corsOptions));
-
-// ======================
-// 4. STATIC FILES (Moved after CORS)
-// ======================
-app.use("/uploads", express.static("uploads"));
-app.use(express.static(path.join(__dirname, 'public')));
-
-// ======================
-// 5. ROUTES (Critical change - auth routes must come first)
-// ======================
-// Import auth routes FIRST
-import authRoute from './routes/auth.routes.js';
+// ---------- Routes (auth first) ----------
 app.use('/api', authRoute);
+app.use('/', [
+  routes,
+  notificationRoutes,
+  teaching,
+  teacherRoutes,
+  classAssignmentRoutes,
+  user,
+  classes,
+  courses,
+  student,
+  enrollment,
+  department,
+  score,
+  subject,
+  menuRoutes,
+  uImage,
+  files,
+  studentScore,
+  telegramStore
+]);
 
-// Then import all other routes
-import routes from "./routes/index.js"
-import notificationRoutes from "./routes/notification.routes.js";
-import teaching from "./routes/teaching.routes.js"
-import teacherRoutes from "./routes/teacher.routes.js";
-import classAssignmentRoutes from "./routes/classAssigned.routes.js";
-// import studentScoreRecord from "./routes/studentScoreRecord.routes.js";
-import user from './routes/user.routes.js';
-import classes from './routes/class.routes.js';
-import courses from './routes/course.routes.js';
-import student from "./routes/student.routes.js";
-import enrollment from './routes/enrollment.routes.js';
-import department from './routes/department.routes.js';
-import score from './routes/score.routes.js';
-import subject from './routes/subject.routes.js';
-import menuRoutes from './routes/menu.routes.js';
-import uImage from './routes/uimag.routes.js'
-import files from './routes/files.routes.js';
-import studentScore from './routes/studentScore.routes.js';
-import TelegramStore  from "./routes/telegram_store.routes.js";
-// import Attendance  from "./routes/attendance.routes.js";
-// import StudentAttendance  from './routes/student_attendance.routes.js'
+// ---------- 404 & SPA fallback ----------
+app.use(['/api', '/uploads'], (req, res) => {
+  res.status(404).json({ success: false, message: 'Not Found' });
+});
 
-app.use("/", routes);
-app.use("/", notificationRoutes);
-app.use("/", teaching);
-app.use("/", teacherRoutes);
-app.use("/", classAssignmentRoutes);
-app.use("/", user);
-app.use("/", classes);
-app.use("/", courses);
-app.use("/", student);
-app.use('/', enrollment);
-app.use('/', department);
-app.use('/', score);
-app.use('/', subject);
-app.use('/', menuRoutes);
-app.use('/', uImage);
-app.use('/', files);
-app.use('/', studentScore);
-app.use('/', TelegramStore);
+app.get('*', (req, res, next) => {
+  res.sendFile(path.join(publicDir, 'index.html'), (err) => {
+    if (err) next(err);
+  });
+});
 
-// ======================
-// 6. ERROR HANDLING
-// ======================
-// Replace your current error handler with this
+// ---------- Errors (must be last) ----------
+const getStatus = (err) => {
+  if (err?.name === 'UnauthorizedError') return 401;
+  if (err?.name === 'MulterError') {
+    return err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+  }
+  const status = err?.status || err?.statusCode;
+  return status >= 400 && status < 600 ? status : 500;
+};
+
+const getMessage = (err, status) => {
+  if (status === 401) return 'Invalid or expired token';
+  if (status === 404) return 'Not Found';
+  if (status >= 500) return 'Internal Server Error';
+  return err.message;
+};
 
 app.use((err, req, res, next) => {
-  if (err.message.includes('CORS')) {
-    console.error('CORS error:', err.message);
+  if (res.headersSent) return next(err);
+
+  if (err?.code === 'CORS') {
+    console.warn(err.message);
     return res.status(403).json({ error: 'CORS blocked the request.' });
   }
-  next(err);
-});
 
-app.use((err, req, res, next) => {
-  console.error('Error:', {
-    message: err.message,
-    stack: err.stack,
-    originalUrl: req.originalUrl,
-    method: req.method,
-    body: req.body
-  });
+  const status = getStatus(err);
 
-  if (err.name === 'UnauthorizedError') {
-    return res.status(401).json({ 
-      success: false,
-      message: 'Invalid or expired token'
-    });
-  }
+  // Never log headers, cookies or bodies: they hold secrets.
+  console.error(`${req.method} ${req.path} -> ${status}`);
+  if (status >= 500) console.error(err?.stack || err);
 
-  res.status(500).json({ 
+  res.status(status).json({
     success: false,
-    message: 'Internal Server Error',
-    error: process.env.NODE_ENV === 'development' ? {
-      message: err.message,
-      stack: err.stack
-    } : undefined
+    message: getMessage(err, status),
+    error: isDevDetail && status >= 500
+      ? { message: err?.message, stack: err?.stack }
+      : undefined
   });
 });
 
-// Add this before your routes
-app.use((req, res, next) => {
-  console.log('Incoming request:', {
-    method: req.method,
-    path: req.path,
-    cookies: req.cookies,
-    headers: req.headers
-  });
-  next();
-});
-// ======================
-// 7. FRONTEND SERVING
-// ======================
-app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
+// ---------- Start ----------
+const server = app.listen(PORT, async () => {
+  const url = `http://localhost:${PORT}`;
+  console.log(`🚀 Server running on ${url} in ${ENV} mode`);
 
-// ======================
-// 8. SERVER START
-// ======================
-const PORT = process.env.PORT || 10000;
-console.log("Port for real running : : , ", PORT)
-app.listen(PORT, async () => {
-  const env = process.env.NODE_ENV || 'development';
-  console.log(`🚀 Server running on port http://localhost:${PORT} in ${env} mode`);
-  
-  if (env !== 'production') {
-    try {
-      await open(`http://localhost:${PORT}`);
-    } catch (err) {
-      console.error('Could not open browser automatically:', err.message);
-    }
+  if (isProd) return;
+  try {
+    const { default: open } = await import('open');
+    await open(url);
+  } catch (err) {
+    console.error('Could not open browser:', err.message);
   }
 });
+
+server.on('error', (err) => {
+  console.error('Server failed to start:', err.message);
+  process.exit(1);
+});
+
+const shutdown = () => {
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(1), 10000).unref();
+};
+
+process.once('SIGTERM', shutdown);
+process.once('SIGINT', shutdown);
