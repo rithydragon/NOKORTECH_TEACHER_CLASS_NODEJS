@@ -54,7 +54,11 @@ app.use(helmet({
       styleSrc: ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", 'data:'],
       connectSrc: [
-        "'self'",
+          "'self'",
+          'https://nokortechclass.app.riththydragon.site',
+          'https://nokortechcms.api.riththydragon.site',
+          'https://nokortechlmsapp.vercel.app',
+          'http://localhost:3000',
         process.env.CLIENT_URL || 'http://localhost:3000'
       ]
     }
