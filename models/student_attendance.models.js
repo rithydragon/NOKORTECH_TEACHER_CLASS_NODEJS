@@ -140,7 +140,7 @@ SELECT
     cl.NAME AS ClassName,
     at.NAME AS AttendanceType,
     sa.NOTES AS AttendanceNotes
-FROM 
+FROM X
     STUDENT_ATTENDANCE sa
 JOIN 
     STUDENTS st ON sa.STUDENT_ID = st.ID
