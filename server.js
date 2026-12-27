@@ -59,6 +59,7 @@ app.use(helmet({
           'https://nokortechcms.api.riththydragon.site',
           'https://nokortechlmsapp.vercel.app',
           'http://localhost:3000',
+        // process.env.CLIENT_URL || 'http://localhost:3000'
       ]
     }
   },
