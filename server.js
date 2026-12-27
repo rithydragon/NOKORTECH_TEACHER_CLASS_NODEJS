@@ -74,6 +74,8 @@ app.use(helmet({
 app.use(morgan(isProd ? 'combined' : 'dev'));
 // CORS before parsers, so 400/413 keep CORS headers.
 app.use(cors(corsOptions));
+// Explicit preflight handling
+app.options(/.*/, cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
