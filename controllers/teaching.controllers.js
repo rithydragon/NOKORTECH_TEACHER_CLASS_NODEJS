@@ -45,6 +45,7 @@ export const createTeaching = async (req, res) => {
   try {
     const data = req.body;
     const result = await TeachingModel.createTeaching(data);
+    console.log("Result of create Teaching =========== > ", result)
     res.status(201).json({ message: "Teaching created successfully", id: result.insertId });
   } catch (error) {
     res.status(500).json({ message: "Error creating teaching", error });

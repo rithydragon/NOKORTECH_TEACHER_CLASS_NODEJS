@@ -18,46 +18,42 @@ const verifyTokenReal = async (token, userId) => {
 };
 
 export const authenticate = async (req, res, next) => {
-  const rawToken = req.header("Authorization")
-    ?.replace(/^Bearer\s+/i, "")
-    .trim();
+  const rawToken = req.header('Authorization')?.replace(/^Bearer\s+/i, '').trim();
+  const token = rawToken && !['undefined', 'null', ''].includes(rawToken.toLowerCase()) ? rawToken : null;
 
-  if (!rawToken || ["undefined", "null", ""].includes(rawToken.toLowerCase())) {
-    return response(res, 401, "Unauthorized - Missing token", false);
+  if (!token) {
+    return response(res, 401, 'Unauthorized - Missing token', false);
   }
 
   try {
     let decoded;
 
+    // Try verifying with JWT_SECRET first
     try {
-      decoded = jwt.verify(rawToken, process.env.JWT_SECRET);
-    } catch {
-      decoded = jwt.verify(rawToken, process.env.ACCESS_TOKEN_SECRET);
+      decoded = jwt.verify(token, process.env.JWT_SECRET);
+    } catch (jwtError) {
+      // If verification with JWT_SECRET fails, try ACCESS_TOKEN_SECRET
+      try {
+        decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+      } catch (accessTokenError) {
+        return response(res, 401, 'Invalid token - Access token verification failed', false);
+      }
     }
 
-    if (!decoded.UserId && !decoded.userId && !decoded.id) {
-      return response(res, 401, "Token missing user identifier", false);
+    // Check if the token has expired
+    if (decoded.exp < Date.now() / 1000) {
+      return response(res, 401, 'Token has expired', false);
     }
 
+    // Attach the decoded user data to the request object
     req.user = decoded;
+    console.log('User authenticated successfully:');
 
-    // Global authenticated user information
-    req.UserId = decoded.UserId ?? decoded.userId ?? decoded.id;
-    req.Username = decoded.Username ?? decoded.username ?? null;
-
+    // Proceed to the next middleware or route handler
     next();
-
   } catch (error) {
-    console.error("Authentication Error:", error.message);
-
-    return response(
-      res,
-      401,
-      error.name === "TokenExpiredError"
-        ? "Token has expired"
-        : "Invalid access token",
-      false
-    );
+    console.error('Token Verification Error:', error);
+    return response(res, 401, 'Unauthorized - Invalid token', false);
   }
 };
 

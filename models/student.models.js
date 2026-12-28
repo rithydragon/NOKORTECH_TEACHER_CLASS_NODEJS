@@ -469,6 +469,8 @@ class Student {
       )
     );
 
+    console.log("data student create ------------ ", data)
+
     // if (!data.EMAIL || !data.GENDER) {
     //   throw new Error("Email and Gender are required.");
     // }

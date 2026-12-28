@@ -62,10 +62,10 @@ export const getTeachingById = async (id) => {
 // Create a new teaching
 export const createTeaching = async (data) => {
   try {
-    const { subject, room, date, time, week, sessions, createdBy } = data;
+    const { subject, room, date, time, week, sessions } = data;
     const [result] = await db.query(
-      "INSERT INTO TEACHINGS (Subject, Room, Date, Time, Week, Sessions, CreatedBy) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      [subject, room, date, time, week, sessions, createdBy]
+      "INSERT INTO TEACHINGS (SUBJECT, ROOM, DATE, TIME, WEEK, SESSIONS) VALUES (?, ?, ?, ?, ?, ?)",
+      [subject, room, date, time, week, sessions]
     );
     return result;
   } catch (error) {
@@ -180,6 +180,7 @@ export const getTeachingData = async (roomId, courseId, timeId) => {
       c.ID AS CourseId,
       c.CODE AS CourseCode,
       c.TITLE AS CourseTitle,
+      c.TITLE_ENGLISH AS CourseTitleEnglish,
       c.DESCRIPTION AS CourseDescription,
 
       -- TIME details

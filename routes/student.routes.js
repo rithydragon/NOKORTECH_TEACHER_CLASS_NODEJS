@@ -28,7 +28,7 @@ const router = express.Router();
 // AUTHENTICATION
 // ==========================================
 
-router.use(attachAudit);
+// router.use(attachAudit);
 router.use(authenticate);
 
 // ==========================================
