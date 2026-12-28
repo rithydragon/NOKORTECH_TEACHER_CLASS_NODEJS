@@ -1,319 +1,333 @@
+
 import Student from "../models/student.models.js";
-import Score from "../models/score.models.js";
-import fs from 'fs';
-import db from "../config/db.js";
+import {
+  getAuditFields,
+  getCurrentUserId
+} from "../middlewares/auth.middlewares.js";
+// ==========================================
+// COMMON HELPERS
+// ==========================================
 
-// ✅ Get all students with pagination, filtering, and sorting
-// ✅ Get all students with dynamic pagination, filtering, and sorting
-export const getAllStudents11 = async (req, res) => {
-  try {
-    // Support both GET (query params) and POST (body)
-    const params = req.method === 'GET' ? req.query : req.body;
-
-    // Default values and destructuring with validation
-    const {
-      page = 1,
-      limit = 10, // Default limit of 10, but can be overridden
-      search = "",
-      sort = "CREATED_DATE", // Default sort field
-      order = "DESC" // Default sort order
-    } = params;
-
-    // Configuration constants
-    const MAX_LIMIT = 100; // Prevent excessively large queries
-    const VALID_SORT_COLUMNS = new Set([
-      "CREATED_DATE",
-      "NAME", 
-      "EMAIL",
-      "STUDENT_CODE",
-      "DOB"
-    ]);
-    const VALID_ORDER_VALUES = new Set(["ASC", "DESC"]);
-
-    // Sanitize and validate inputs
-    const sanitizedPage = Math.max(1, parseInt(page)) || 1;
-    const sanitizedLimit = Math.min(
-      Math.max(1, parseInt(limit)) || 10, 
-      MAX_LIMIT
-    );
-    const sanitizedSearch = typeof search === 'string' ? search.trim() : "";
-    const sanitizedSort = VALID_SORT_COLUMNS.has(sort.toUpperCase()) 
-      ? sort.toUpperCase() 
-      : "CREATED_DATE";
-    const sanitizedOrder = VALID_ORDER_VALUES.has(order.toUpperCase())
-      ? order.toUpperCase()
-      : "DESC";
-
-    // Get results from model
-    const students = await Student.getAll({
-      page: sanitizedPage,
-      limit: sanitizedLimit,
-      search: sanitizedSearch,
-      sort: `s.${sanitizedSort}`, // Add table alias
-      order: sanitizedOrder,
-    });
-
-    // Enhanced response with pagination metadata
-    res.json({
-      success: true,
-      data: students.data || [],
-      pagination: {
-        currentPage: sanitizedPage,
-        perPage: sanitizedLimit,
-        totalItems: students.total || 0,
-        totalPages: Math.ceil((students.total || 0) / sanitizedLimit)
-      },
-      sort: {
-        by: sanitizedSort,
-        order: sanitizedOrder
-      },
-      search: sanitizedSearch
-    });
-
-  } catch (err) {
-    console.error('Error in getAllStudents:', err);
-    res.status(500).json({ 
-      success: false,
-      error: "Internal server error",
-      message: err.message 
-    });
-  }
+const getAuthenticatedUserId = (req) => {
+  return req.user?.ID ?? req.user?.Id ?? req.user?.id ?? null;
 };
 
-// ✅ Get student by ID
-export const getAllStudents118 = async (req, res) => {
-  const studentId  = req.params.id; // Get studentId from the request body
-  try {
-    const student = await Student.getAllStudents();
-    // const student = await Student.getById(req.params.id);
-    if (!student) return res.status(404).json({ message: "Student not found" });
-    res.json(student);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+const parseId = (value) => {
+  const Id = Number(value);
+
+  if (!Number.isSafeInteger(Id) || Id <= 0) {
+    return null;
   }
+
+  return Id;
 };
+
+const sendError = (res, error, message = "Internal server error") => {
+  console.error(message, error);
+
+  return res.status(500).json({
+    Success: false,
+    Message: message,
+  });
+};
+
+// ==========================================
+// POST /list
+// GET ALL STUDENTS
+// ==========================================
 
 export const getAllStudents = async (req, res) => {
   try {
-    const students = await Student.getAllStudents();
-    
-    res.json(
-      students.map(student => ({
-        ...student,
-        // Add calculated average if needed
-        averageScore: student.ScoreCount > 0 
-          ? student.OverallTotal / student.ScoreCount 
-          : 0
-      }))
-    );
-    
-  } catch (err) {
-    console.error('Error fetching students with scores:', err);
-    res.status(500).json({ 
-      success: false,
-      error: 'Failed to fetch student data',
-      message: err.message 
+    const students = await Student.getAll(req.body || {});
+
+    // Required response: array with TotalRecord in every row.
+    return res.status(200).json(students);
+
+  } catch (error) {
+    return sendError(res, error, "Failed to retrieve students.");
+  }
+};
+
+// ==========================================
+// POST /get
+// GET ONE STUDENT
+// Returns [] when missing
+// ==========================================
+
+export const getStudentById = async (req, res) => {
+  try {
+    const Id = parseId(req.body?.Id);
+
+    if (!Id) {
+      return res.status(200).json([]);
+    }
+
+    const students = await Student.getById(Id);
+
+    return res.status(200).json(students);
+
+  } catch (error) {
+    return sendError(res, error, "Failed to retrieve student.");
+  }
+};
+
+// ==========================================
+// POST /create
+// CREATE STUDENT
+// ==========================================
+
+export const createStudent = async (req, res) => {
+  try {
+    const audit = getAuditFields(req, true);
+
+    const studentData = {
+      ...req.body,
+      ...audit,
+    };
+
+    delete studentData.Id;
+
+    const Id = await Student.create(studentData);
+
+    return res.status(201).json({
+      Success: true,
+      Message: "Student created successfully.",
+      Id,
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      Success: false,
+      Message: error.message,
     });
   }
 };
 
-// ✅ Create a new student
-export const createStudent = async (req, res) => {
-  try {
-    const studentId = await Student.create(req.body);
-    res.status(201).json({ message: "Student created", id: studentId });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
+// ==========================================
+// POST /update
+// UPDATE STUDENT
+// ==========================================
 
-// ✅ Update student
 export const updateStudent = async (req, res) => {
   try {
-    await Student.update(req.params.id, req.body);
-    res.json({ message: "Student updated" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+    const Id = Number(req.body.Id);
+
+    if (!Number.isSafeInteger(Id) || Id <= 0) {
+      return res.status(400).json({
+        Success: false,
+        Message: "Valid student Id is required.",
+      });
+    }
+
+    const audit = getAuditFields(req);
+
+    const {
+      Id: ignoredId,
+      CreatedBy: ignoredCreatedBy,
+      CreatedAt: ignoredCreatedAt,
+      UpdatedBy: ignoredUpdatedBy,
+      UpdatedAt: ignoredUpdatedAt,
+      ...studentData
+    } = req.body;
+
+    await Student.update(Id, {
+      ...studentData,
+      ...audit,
+    });
+
+    return res.status(200).json({
+      Success: true,
+      Message: "Student updated successfully.",
+      Id,
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      Success: false,
+      Message: error.message,
+    });
   }
 };
 
-// ✅ Delete student
+// ==========================================
+// POST /assign
+// ASSIGN CLASS / COURSE / ACADEMIC / SEMESTER
+// ==========================================
+
+export const assignStudent = async (req, res) => {
+  try {
+    const Id = parseId(req.body?.Id);
+    const UpdatedBy = getAuthenticatedUserId(req);
+
+    if (!Id) {
+      return res.status(400).json({
+        Success: false,
+        Message: "Valid student Id is required.",
+      });
+    }
+
+    if (!UpdatedBy) {
+      return res.status(401).json({
+        Success: false,
+        Message: "Authentication user not found.",
+      });
+    }
+
+    const result = await Student.assign(Id, {
+      ClassId: req.body.ClassId,
+      CourseId: req.body.CourseId,
+      DepartmentId: req.body.DepartmentId,
+      AcademicId: req.body.AcademicId,
+      SemesterId: req.body.SemesterId,
+      UpdatedBy,
+    });
+
+    if (!result.affectedRows) {
+      return res.status(404).json({
+        Success: false,
+        Message: "Student not found or no changes made.",
+      });
+    }
+
+    return res.status(200).json({
+      Success: true,
+      Message: "Student assignment updated successfully.",
+      Id,
+    });
+
+  } catch (error) {
+    return sendError(res, error, "Failed to assign student.");
+  }
+};
+
+// ==========================================
+// GET /delete?Id=10
+// DELETE ONE STUDENT
+// Also supports Id=10,11,12
+// ==========================================
+
 export const deleteStudent = async (req, res) => {
   try {
-    await Student.delete(req.params.id);
-    res.json({ message: "Student deleted" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+    const rawId = req.query.Id;
+
+    if (!rawId) {
+      return res.status(400).json({
+        Success: false,
+        Message: "Student Id is required.",
+      });
+    }
+
+    const ids = Array.isArray(rawId)
+      ? rawId
+      : String(rawId).split(",");
+
+    const parsedIds = ids.map((value) => parseId(value.trim()));
+
+    if (parsedIds.some((Id) => !Id)) {
+      return res.status(400).json({
+        Success: false,
+        Message: "Invalid student Id.",
+      });
+    }
+
+    if (parsedIds.length > 1) {
+      const result = await Student.bulkDelete(parsedIds);
+
+      return res.status(200).json({
+        Success: true,
+        Message: "Students deleted successfully.",
+        DeletedCount: result.affectedRows,
+      });
+    }
+
+    const result = await Student.delete(parsedIds[0]);
+
+    return res.status(200).json({
+      Success: true,
+      Message: result.affectedRows
+        ? "Student deleted successfully."
+        : "Student not found.",
+      DeletedCount: result.affectedRows,
+    });
+
+  } catch (error) {
+    return sendError(res, error, "Failed to delete student.");
   }
 };
 
-// ✅ Bulk delete students by IDs
+// ==========================================
+// GET /remove?Id=10,11,12
+// BULK DELETE STUDENTS
+// ==========================================
+
 export const bulkDeleteStudents = async (req, res) => {
   try {
-    const { ids } = req.body;
-    if (!ids || !ids.length) return res.status(400).json({ message: "No student IDs provided" });
+    const rawId = req.query.Id;
 
-    await Student.bulkDelete(ids);
-    res.json({ message: `${ids.length} students deleted successfully` });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+    if (!rawId) {
+      return res.status(400).json({
+        Success: false,
+        Message: "Student Id list is required.",
+      });
+    }
+
+    const ids = Array.isArray(rawId)
+      ? rawId
+      : String(rawId).split(",");
+
+    const parsedIds = ids.map((value) => parseId(value.trim()));
+
+    if (
+      parsedIds.length === 0 ||
+      parsedIds.some((Id) => !Id)
+    ) {
+      return res.status(400).json({
+        Success: false,
+        Message: "Invalid student Id list.",
+      });
+    }
+
+    const result = await Student.bulkDelete(parsedIds);
+
+    return res.status(200).json({
+      Success: true,
+      Message: "Students removed successfully.",
+      DeletedCount: result.affectedRows,
+    });
+
+  } catch (error) {
+    return sendError(res, error, "Failed to remove students.");
   }
 };
 
-// ✅ Count total students
+// ==========================================
+// POST /count
+// COUNT STUDENTS
+// ==========================================
+
 export const countStudents = async (req, res) => {
   try {
-    const total = await Student.count();
-    res.json({ total });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+    const TotalRecord = await Student.count(req.body || {});
+
+    return res.status(200).json({
+      TotalRecord,
+    });
+
+  } catch (error) {
+    return sendError(res, error, "Failed to count students.");
   }
 };
 
+// ==========================================
+// BACKWARD COMPATIBILITY ALIASES
+// ==========================================
 
-
-export async function create(req, res) {
-  try {
-    const studentId = await Student.create(req.body);
-    res.status(201).json({ id: studentId, message: 'Student created successfully' });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-}
-
-export async function getById(req, res) {
-  try {
-    const student = await Student.findById(req.params.id);
-    if (!student) {
-      return res.status(404).json({ message: 'Student not found' });
-    }
-    res.status(200).json(student);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-}
-
-export async function update(req, res) {
-  try {
-    await Student.update(req.params.id, req.body);
-    res.status(200).json({ message: 'Student updated successfully' });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-}
-
-export async function deleteStudents(req, res) {
-  try {
-    await Student.delete(req.params.id);
-    res.status(200).json({ message: 'Student deleted successfully' });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-}
-
-
-
-export const getAllStudentData =  async (req, res, next) => {
-  try {
-      const students = await Student.getAll11();
-      const studentsWithScores = await Promise.all(
-          students.map(async student => {
-              const scores = await Score.getByStudentId(student.ID);
-              return { ...student, scores };
-          })
-      );
-      res.json(studentsWithScores);
-  } catch (error) {
-      next(error);
-  }
-}
-
-export const getStudentById =  async (req, res, next) => {
-  console.log('getStudentById called with req.query:', req);
-  const id = req.query.Id || req.body.Id; // Support both GET (query) and POST (body)
-  if (!id) {
-      return res.status(400).json({ message: 'Student ID is required' });
-  }
-  try {
-      const student = await Student.getById(id);
-      if (!student) {
-          return res.status(404).json({ message: 'Student not found' });
-      }
-      const scores = await Score.getByStudentId(student.ID);
-      res.json({ ...student, scores });
-  } catch (error) {
-      next(error);
-  }
-}
-
-export const  importStudents = async(req, res, next) => {
-        try {
-            if (!req.file) {
-                return res.status(400).json({ success: false, error: 'No file uploaded' });
-            }
-
-            // Parse Excel data
-            const importData = await ExcelHelper.parseStudentData(req.file.path);
-            
-            // Process each student and their scores
-            for (const { student, scores } of importData) {
-                try {
-                    // Check if student exists
-                    let studentId;
-                    const [existing] = await db.query(
-                        'SELECT ID FROM STUDENTS WHERE CODE = ? OR EMAIL = ?',
-                        [student.CODE, student.EMAIL]
-                    );
-
-                    if (existing.length > 0) {
-                        studentId = existing[0].ID;
-                    } else {
-                      // Create new student
-                      const [result] = await db.query('INSERT INTO STUDENTS SET ?', student);
-                      studentId = result.insertId;
-                    }
-
-                    // Process scores
-                    const scoreRecords = await Promise.all(
-                        scores.map(async score => {
-                            const [subject] = await db.query(
-                                'SELECT ID FROM SUBJECTS WHERE CODE = ?',
-                                [score.subject_code]
-                            );
-                            if (subject.length > 0) {
-                                return [
-                                    studentId,
-                                    subject[0].ID,
-                                    score.score,
-                                    score.description,
-                                    '',
-                                    score.created_by
-                                ];
-                            }
-                            return null;
-                        })
-                    ).then(results => results.filter(Boolean));
-
-                    // Bulk insert scores
-                    if (scoreRecords.length > 0) {
-                        await db.query(
-                            `INSERT INTO SCORES 
-                            (STUDENT_ID, SUBJECT_ID, SCORE, DESCRIPTION, NOTE, CREATED_BY) 
-                            VALUES ?`,
-                            [scoreRecords]
-                        );
-                    }
-                } catch (error) {
-                    console.error(`Error processing student ${student.CODE}:`, error);
-                }
-            }
-
-            // Clean up uploaded file
-            fs.unlinkSync(req.file.path);
-
-            res.json({ success: true, message: 'Data imported successfully' });
-        } catch (error) {
-            next(error);
-        }
-    }
-  
+export const create = createStudent;
+export const update = updateStudent;
+export const getById = getStudentById;
+export const deleteStudents = deleteStudent;
+export const getAllStudents11 = getAllStudents;

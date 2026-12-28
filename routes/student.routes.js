@@ -1,31 +1,54 @@
-import express from 'express';
-import { create, update, deleteStudents, getStudentById, getAllStudents } from '../controllers/student.controllers.js';
-import { authenticate } from '../middlewares/auth.middlewares.js';
 
-import { getAllStudentData, createStudent,importStudents } from '../controllers/student.controllers.js';
-import uploadMiddleware from '../middlewares/upload_data.middleware.js';
+import express from "express";
+
+import {
+  getAllStudents,
+  getStudentById,
+  createStudent,
+  updateStudent,
+  assignStudent,
+  deleteStudent,
+  bulkDeleteStudents,
+  countStudents,
+} from "../controllers/student.controllers.js";
+
+import { authenticate } from "../middlewares/auth.middlewares.js";
+import { attachAudit } from "../middlewares/audit.middlewares.js";
 
 const router = express.Router();
 
-// Apply authentication middleware to all routes
+// req.audit.CreatedBy
+// req.audit.UpdatedBy
+// const studentData = {
+//   ...req.body,
+//   CreatedBy: req.audit.CreatedBy,
+//   UpdatedBy: req.audit.UpdatedBy,
+// };
+// ==========================================
+// AUTHENTICATION
+// ==========================================
+
+router.use(attachAudit);
 router.use(authenticate);
 
-// CRUD Routes
-router.post('/api/student/create', create);
-router.post('/api/student/getInfo', getStudentById);
-// router.put('/api/student/update/:id', update);
-// router.delete('/api/student/delete/:id', deleteStudents);
-router.post('/api/student/list', getAllStudents);
+// ==========================================
+// STUDENT CRUD
+// ==========================================
+
+router.post("/api/students/list", getAllStudents);
+router.post("/api/students/get", getStudentById);
+router.post("/api/students/create", createStudent);
+router.post("/api/students/update", updateStudent);
+router.post("/api/students/assign", assignStudent);
+router.get("/api/students/delete", deleteStudent);
+router.get("/api/students/remove", bulkDeleteStudents);
+router.post("/api/students/count", countStudents);
 
 //Report Routes
 // router.get('/api/students/list', getAllStudentData);
 // router.post('/api/students/create', createStudent);
 // router.post('/api/students/list/import', uploadMiddleware.single('file'), importStudents);
 // router.post('/api/students/list/import', uploadMiddleware, importStudents);
-
-
-
-
 
 
 import StudentAttendanceController from '../controllers/student_attendance.controller.js';

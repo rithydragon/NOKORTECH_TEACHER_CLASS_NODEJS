@@ -42,15 +42,6 @@ no-title → kebab-case
 
 ## 2.1 Authorization dependency flow for CRUD endpoints
 
-- `app/core/dependencies.py` is the only place to define authorization guards. For permission-protected admin CRUD endpoints (`/list`, `/get`, `/create`, `/update`, `/edit`, `/delete`, `/remove`, `/assign`, `/save`, and similar), use `Depends(require_access(...))`. Do not add bare `require_permissions(...)` or `require_roles(...)` to new CRUD endpoints.
-- `require_access` is keyword-only: `require_access(*, roles=None, permissions=None, actions=None)`. Supplying both `roles` and `permissions` requires both checks to pass; supplying neither raises `ValueError`; `actions` requires at least one permission target.
-- `roles` and `permissions` accept a string, variadic strings, or an iterable. Role codes match `ROLES.CODE` through active `USER_ROLES` + `ROLES`; never match `ROLES.NAME`. Permission targets are `PERMISSIONS.GROUP_CODE` for bare values, `PERMISSIONS.CODE` for dotted/`*` values, and `PERMISSIONS.ACTION` when `actions` is supplied.
-- Permission grants come only from active/unexpired `ROLE_PERMISSIONS` and direct `USER_PERMISSIONS`; an explicit `USER_PERMISSIONS.IS_GRANTED = 0` denies that permission. No grant means denied.
-- Current role bundles by permission group:
-  - `USER_MANAGEMENT` / `ROLE_MANAGEMENT`: roles `ADMIN`, `SUPER_ADMIN`, `USER_MANAGEMENT`; permission `USER_MANAGEMENT`.
-  - `SYSTEM_MANAGEMENT`: roles `ADMIN`, `SUPER_ADMIN`, `EDITOR`, `VIEWER`, `MEMBER`; permission `SYSTEM_MANAGEMENT`.
-  - `DATA_PERMISSION` / `REPORT_PERMISSION`: roles `ADMIN`, `SUPER_ADMIN`; permission matching the group.
-
 3. API project work structure build routes
 
    1. Schemas (PascalCase method use)

@@ -168,13 +168,13 @@ const server = app.listen(PORT, async () => {
   const url = `http://localhost:${PORT}`;
   console.log(`🚀 Server running on ${url} in ${ENV} mode`);
 
-  if (isProd) return;
-  try {
-    const { default: open } = await import('open');
-    await open(url);
-  } catch (err) {
-    console.error('Could not open browser:', err.message);
-  }
+  // if (isProd) return;
+  // try {
+  //   const { default: open } = await import('open');
+  //   await open(url);
+  // } catch (err) {
+  //   console.error('Could not open browser:', err.message);
+  // }
 });
 
 server.on('error', (err) => {
