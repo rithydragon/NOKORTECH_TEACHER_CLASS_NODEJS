@@ -57,7 +57,7 @@ export const info = async (req, res) => {
     if (!enrollment) {
       return res.status(404).json({ success: false, message: "Enrollment not found" });
     }
-    return successResponse(res, "Enrollment fetched successfully", enrollment);
+    return res.status(200).json(enrollment)
   } catch (error) {
     console.error("Error fetching enrollment:", error);
     return errorResponse(res, 500, error.message);

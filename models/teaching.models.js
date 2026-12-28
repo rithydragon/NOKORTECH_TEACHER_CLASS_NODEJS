@@ -18,7 +18,7 @@ export const getAllTEACHINGS1 = async (page = 1, limit = 10) => {
     // Query to get paginated teaching records with CreatedBy and UpdatedBy details
     const query = `
       SELECT t.Id, t.Subject, t.Room, t.Date, t.Time, t.Week, t.Sessions, 
-        u.Name AS CreatedBy, t.CreatedDate, 
+        u.USERNAME AS CreatedBy, t.CreatedDate, 
         u2.Name AS UpdatedBy, t.UpdatedDate
       FROM TEACHINGS t
       LEFT JOIN USERS u ON t.CreatedBy = u.Id

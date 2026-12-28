@@ -80,8 +80,8 @@ class Enrollment {
         e.NOTE AS Note,
         e.CREATED_DATE AS CreatedDate,
         e.UPDATED_DATE AS UpdatedDate,
-        u.NAME AS CreatedBy,
-        uu.NAME AS UpdatedBy
+        u.USERNAME AS CreatedBy,  
+        uu.USERNAME AS UpdatedBy
       FROM ENROLLMENTS e
       LEFT JOIN STUDENTS s ON e.STUDENT_ID = s.ID
       LEFT JOIN CLASS c ON e.CLASS_ID = c.ID

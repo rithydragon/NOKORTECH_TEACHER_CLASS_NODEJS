@@ -20,36 +20,26 @@ const verifyTokenReal = async (token, userId) => {
 export const authenticate = async (req, res, next) => {
   const rawToken = req.header('Authorization')?.replace(/^Bearer\s+/i, '').trim();
   const token = rawToken && !['undefined', 'null', ''].includes(rawToken.toLowerCase()) ? rawToken : null;
-
   if (!token) {
-    return response(res, 401, 'Unauthorized - Missing token', false);
+    return response(res, 401, 'Missing token', false);
   }
 
   try {
     let decoded;
-
-    // Try verifying with JWT_SECRET first
     try {
       decoded = jwt.verify(token, process.env.JWT_SECRET);
     } catch (jwtError) {
-      // If verification with JWT_SECRET fails, try ACCESS_TOKEN_SECRET
       try {
         decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
       } catch (accessTokenError) {
         return response(res, 401, 'Invalid token - Access token verification failed', false);
       }
     }
-
     // Check if the token has expired
     if (decoded.exp < Date.now() / 1000) {
       return response(res, 401, 'Token has expired', false);
     }
-
-    // Attach the decoded user data to the request object
     req.user = decoded;
-    console.log('User authenticated successfully:');
-
-    // Proceed to the next middleware or route handler
     next();
   } catch (error) {
     console.error('Token Verification Error:', error);
@@ -58,13 +48,11 @@ export const authenticate = async (req, res, next) => {
 };
 
 export const refreshTokenMiddleware = async (req, res, next) => {
-  // Use `req.body` or `req.headers`
   const { refreshToken } = req.headers //`req.body` // or use `req.headers['authorization']` if sent via header
 
   if (!refreshToken) {
     return res.status(400).json({ message: 'Refresh token required' })
   }
-
   const decoded = verifyToken(refreshToken)
   if (!decoded) {
     return res.status(401).json({ message: 'Invalid or expired refresh token' })
@@ -82,11 +70,8 @@ export const authorizeRole = (role) => (req, res, next) => {
 };
 
 export const checkPermission = (requiredPermissions) => async (req, res, next) => {
-    console.log("🔍 Required Permissions  ------ :", requiredPermissions);
     try {
     const permissions = await Permission.getPermissionsByUserId(req.user?.UserId);
-
-    console.log("🔍 User Permissions ------------- :", permissions);
 
     // If no permissions or not an array, return error
     if (!permissions || !Array.isArray(permissions)) {
