@@ -1,0 +1,68 @@
+
+ ⛅️ wrangler 4.177.0
+────────────────────
+Using secrets defined in .env
+Using secrets defined in .env.local
+Your Worker has access to the following bindings:
+Binding                                                               Resource               Mode
+env.HYPERDRIVE (eb99900b45774930bb1f1e7ee0749d58)                     Hyperdrive Config      local
+env.GOOGLE_CLIENT_ID ("(hidden)")                                     Secret                 local
+env.GOOGLE_CLIENT_SECRET ("(hidden)")                                 Secret                 local
+env.GOOGLE_REDIRECT_URI ("(hidden)")                                  Secret                 local
+env.JWT_SECRET ("(hidden)")                                           Secret                 local
+env.REFRESH_TOKEN_SECRET ("(hidden)")                                 Secret                 local
+env.ACCESS_TOKEN_SECRET ("(hidden)")                                  Secret                 local
+env.JWT_SESSION_SECRET ("(hidden)")                                   Secret                 local
+env.REFRESH_TOKEN_EXPIRE_DAYS ("(hidden)")                            Secret                 local
+env.REFRESH_REMEMBER_DAYS ("(hidden)")                                Secret                 local
+env.ACCESS_TOKEN_EXPIRATION ("(hidden)")                              Secret                 local
+env.ACCESS_TOKEN_EXPIRES_IN ("(hidden)")                              Secret                 local
+env.TOKEN_EXPIRES_IN ("(hidden)")                                     Secret                 local
+env.REFRESH_TOKEN_EXPIRES_IN ("(hidden)")                             Secret                 local
+env.SESSION_SECRET_EXPIRES_IN ("(hidden)")                            Secret                 local
+env.NODE_ENV ("(hidden)")                                             Secret                 local
+env.CLIENT_URL ("(hidden)")                                           Secret                 local
+env.FRONTEND_URL ("(hidden)")                                         Secret                 local
+env.TELEGRAM_BOT_TOKEN ("(hidden)")                                   Secret                 local
+env.TELEGRAM_GROUP_CHAT_ID ("(hidden)")                               Secret                 local
+env.OWNER_CHAT_ID ("(hidden)")                                        Secret                 local
+env.EMAIL_HOST ("(hidden)")                                           Secret                 local
+env.EMAIL_PORT ("(hidden)")                                           Secret                 local
+env.EMAIL_SECURE ("(hidden)")                                         Secret                 local
+env.EMAIL_USER ("(hidden)")                                           Secret                 local
+env.EMAIL_PASSWORD ("(hidden)")                                       Secret                 local
+env.EMAIL_FROM_NAME ("(hidden)")                                      Secret                 local
+env.EMAIL_FROM_ADDRESS ("(hidden)")                                   Secret                 local
+env.MAX_FAILED_ATTEMPTS ("(hidden)")                                  Secret                 local
+env.LOCKOUT_MINUTES ("(hidden)")                                      Secret                 local
+env.DB_HOST ("(hidden)")                                              Secret                 local
+env.DB_ROOT ("(hidden)")                                              Secret                 local
+env.DB_PASSWORD ("(hidden)")                                          Secret                 local
+env.DB_DATABASE ("(hidden)")                                          Secret                 local
+env.DB_PORT ("(hidden)")                                              Secret                 local
+env.REMOTE_HOST ("(hidden)")                                          Secret                 local
+env.REMOTE_USER ("(hidden)")                                          Secret                 local
+env.REMOTE_PASSWORD ("(hidden)")                                      Secret                 local
+env.REMOTE_DATABASE ("(hidden)")                                      Secret                 local
+env.REMOTE_PORT ("(hidden)")                                          Secret                 local
+env.SSL_CERTS_URL ("(hidden)")                                        Secret                 local
+env.PORT ("(hidden)")                                                 Secret                 local
+
+Wrangler detected this dev session is running in an AI agent.
+The Local Explorer API is available at http://127.0.0.1:8787/cdn-cgi/local/explorer/api
+Useful routes:
+  GET http://127.0.0.1:8787/cdn-cgi/local/explorer/api/local/workers - local Workers and bindings
+  POST http://127.0.0.1:8787/cdn-cgi/local/explorer/api/local/scheduled?worker=<name> - invoke a Worker's scheduled handler; cron is required (see the OpenAPI schema for the full request)
+  GET http://127.0.0.1:8787/cdn-cgi/local/explorer/api/storage/kv/namespaces - KV namespaces
+  GET http://127.0.0.1:8787/cdn-cgi/local/explorer/api/d1/database - D1 databases
+  GET http://127.0.0.1:8787/cdn-cgi/local/explorer/api/r2/buckets - R2 buckets
+  GET http://127.0.0.1:8787/cdn-cgi/local/explorer/api/workers/durable_objects/namespaces - Durable Object namespaces
+  GET http://127.0.0.1:8787/cdn-cgi/local/explorer/api/workflows - Workflows
+  POST http://127.0.0.1:8787/cdn-cgi/local/explorer/api/local/observability/query - run a read-only SQL query (SELECT/WITH only) over captured request traces and console logs. Tables: spans, logs (read attributes via json(attributes)). Example:
+    curl -X POST http://127.0.0.1:8787/cdn-cgi/local/explorer/api/local/observability/query -H 'Content-Type: application/json' -d '{"sql":"SELECT service, name, outcome, duration_ms FROM spans WHERE parent_id IS NULL LIMIT 20"}'
+  POST http://127.0.0.1:8787/cdn-cgi/local/explorer/api/local/observability/clear - clear all captured traces and logs
+If the routes above don't cover what you need, fetch the full OpenAPI schema (large - use only as a last resort):
+  GET http://127.0.0.1:8787/cdn-cgi/local/explorer/api - OpenAPI schema
+⎔ Starting local server...
+
+[32mIf you think this is a bug then please create an issue at https://github.com/cloudflare/workers-sdk/issues/new/choose[0m

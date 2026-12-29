@@ -2,8 +2,9 @@ import multer from 'multer';
 import fs from 'fs';
 import path from 'path';
 
+const isWorkers = globalThis.navigator?.userAgent === 'Cloudflare-Workers';
 const uploadDir = path.join(process.cwd(), 'uploads', 'files');
-fs.mkdirSync(uploadDir, { recursive: true });
+if (!isWorkers) fs.mkdirSync(uploadDir, { recursive: true });
 
 const allowedExtensions = /\.(jpeg|jpg|png|gif|webp|pdf|doc|docx|xls|xlsx|csv|txt|zip)$/i;
 const allowedMimeTypes = /^(image\/(jpeg|jpg|png|gif|webp)|application\/(pdf|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document|vnd\.ms-excel|vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet|zip|csv)|text\/plain)$/i;

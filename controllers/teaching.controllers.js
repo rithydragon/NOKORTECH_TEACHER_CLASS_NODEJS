@@ -19,7 +19,7 @@ export const getAllTeachings = async (req, res) => {
   limit = parseInt(limit) || 10;
 
   try {
-    const data = await TeachingModel.getAllTeachings(page, limit);
+    const data = await TeachingModel.getAllTEACHINGS1(page, limit);
     res.status(200).json(data);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -134,7 +134,7 @@ export const deleteTeachingController = async (req, res) => {
 export const updateAllTeachingsController = async (req, res) => {
   try {
     const updates = req.body; // Array of updated rows
-    const result = await TeachingModel.updateAllTeachings(updates);
+    const result = await TeachingModel.updateAllTEACHINGS(updates);
     res.status(200).json(result);
   } catch (error) {
     res.status(500).json({ error: error.message });

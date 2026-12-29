@@ -4,11 +4,8 @@ import authenticateJWT, { authenticate } from '../middlewares/auth.middlewares.j
 import db from '../config/db.js';
 import path from 'path';
 import { promises as fs } from 'fs';
-import { fileURLToPath } from 'url';
 
-// Get current directory path for ES modules
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __dirname = process.cwd();
 
 // Helper function to load menu JSON
 const loadMenuData = async () => {

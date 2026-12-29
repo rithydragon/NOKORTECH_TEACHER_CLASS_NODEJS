@@ -10,15 +10,10 @@ import fs from 'fs';
 
 const router = express.Router();
 
-// Configure upload directory
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const uploadDir = join(__dirname, '..', '..', 'uploads', 'images');
-
-// Create directory if not exists
-if (!fs.existsSync(uploadDir)) {
+const isWorkers = globalThis.navigator?.userAgent === 'Cloudflare-Workers';
+const uploadDir = join(process.cwd(), 'uploads', 'images');
+if (!isWorkers && !fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
-//   console.log(`Created upload directory: ${uploadDir}`);
 }
 
 // Apply authentication middleware to all image routes

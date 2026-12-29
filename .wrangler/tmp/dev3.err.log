@@ -1,0 +1,90 @@
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mUSE `cf`, THE CLOUDFLARE CLI[0m
+
+  `cf` 1.0 is now Cloudflare's recommended default CLI.
+  Use it alongside Wrangler for account and platform resource tasks, and find commands in plain language.
+  For Workers, `cf` offers typed configuration and reusable builds.
+  
+  Global install (`npm install -g cf@latest`) or read-only migration preview (`npx cf migrate --dry-run`).
+  Each option requires explicit user approval before running or installing `cf` or changing the project.
+  Read the docs at [4mhttps://developers.cloudflare.com/cf/[0m
+  Set WRANGLER_HIDE_BANNER=true to hide the Wrangler banner.
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate member "uploadImageAvatar1" in class body[0m [duplicate-class-member]
+
+    controllers/uimage.controller.js:162:15:
+[37m      162 │   static async [32muploadImageAvatar1[37m(req, res) {
+          ╵                [32m~~~~~~~~~~~~~~~~~~[0m
+
+  The original member "uploadImageAvatar1" is here:
+
+    controllers/uimage.controller.js:114:15:
+[37m      114 │   static async [32muploadImageAvatar1[37m(req, res) {
+          ╵                [32m~~~~~~~~~~~~~~~~~~[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate member "create" in class body[0m [duplicate-class-member]
+
+    models/class.models.js:283:21:
+[37m      283 │         static async [32mcreate[37m(classData) {
+          ╵                      [32m~~~~~~[0m
+
+  The original member "create" is here:
+
+    models/class.models.js:5:17:
+[37m      5 │     static async [32mcreate[37m(classData) {
+        ╵                  [32m~~~~~~[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate member "create" in class body[0m [duplicate-class-member]
+
+    models/score.models.js:180:17:
+[37m      180 │     static async [32mcreate[37m(scoreData) {
+          ╵                  [32m~~~~~~[0m
+
+  The original member "create" is here:
+
+    models/score.models.js:96:17:
+[37m      96 │     static async [32mcreate[37m(scoreData) {
+         ╵                  [32m~~~~~~[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate member "findByEmail" in class body[0m [duplicate-class-member]
+
+    models/user.models.js:1442:17:
+[37m      1442 │     static async [32mfindByEmail[37m(email) {
+           ╵                  [32m~~~~~~~~~~~[0m
+
+  The original member "findByEmail" is here:
+
+    models/user.models.js:385:17:
+[37m      385 │     static async [32mfindByEmail[37m(email) {
+          ╵                  [32m~~~~~~~~~~~[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate member "assignRole" in class body[0m [duplicate-class-member]
+
+    models/user.models.js:1554:17:
+[37m      1554 │     static async [32massignRole[37m(UserId, RoleId, CreatedBy) {
+           ╵                  [32m~~~~~~~~~~[0m
+
+  The original member "assignRole" is here:
+
+    models/user.models.js:1514:17:
+[37m      1514 │     static async [32massignRole[37m(UserId, RoleId, CreatedBy) {
+           ╵                  [32m~~~~~~~~~~[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate member "storeUserImage" in class body[0m [duplicate-class-member]
+
+    models/user.models.js:1560:17:
+[37m      1560 │     static async [32mstoreUserImage[37m(UserId, ImagePath, FileType, Cre...
+           ╵                  [32m~~~~~~~~~~~~~~[0m
+
+  The original member "storeUserImage" is here:
+
+    models/user.models.js:1519:17:
+[37m      1519 │     static async [32mstoreUserImage[37m(UserId, ImagePath, CreatedBy) {
+           ╵                  [32m~~~~~~~~~~~~~~[0m
+
+

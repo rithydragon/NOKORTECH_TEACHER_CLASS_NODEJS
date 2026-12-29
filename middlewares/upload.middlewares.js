@@ -2,9 +2,9 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 
-// Ensure uploads/images directory exists
+const isWorkers = globalThis.navigator?.userAgent === 'Cloudflare-Workers';
 const uploadPath = path.join(process.cwd(), 'uploads/images/users');
-if (!fs.existsSync(uploadPath)) {
+if (!isWorkers && !fs.existsSync(uploadPath)) {
   fs.mkdirSync(uploadPath, { recursive: true });
 }
 

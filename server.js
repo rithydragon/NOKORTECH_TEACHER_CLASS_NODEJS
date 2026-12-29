@@ -7,7 +7,6 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import path from 'path';
-import { fileURLToPath } from 'url';
 
 import corsOptions from './web.config.js';
 
@@ -113,14 +112,8 @@ app.use('/', [
 ]);
 
 // ---------- 404 & SPA fallback ----------
-app.use(['/api', '/uploads'], (req, res) => {
+app.use((req, res) => {
   res.status(404).json({ success: false, message: 'Not Found' });
-});
-
-app.get('*', (req, res, next) => {
-  res.sendFile(path.join(publicDir, 'index.html'), (err) => {
-    if (err) next(err);
-  });
 });
 
 // ---------- Errors (must be last) ----------

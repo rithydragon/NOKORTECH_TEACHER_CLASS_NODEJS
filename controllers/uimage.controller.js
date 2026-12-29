@@ -1,8 +1,13 @@
 import UImage from '../models/uimage.models.js';
-import sharp from 'sharp';
 import fs from 'fs';
 import path from 'path';
 import { successResponse, errorResponse, RtyApiResponse } from '../utils/response.utils.js';
+
+const isWorkers = globalThis.navigator?.userAgent === 'Cloudflare-Workers';
+const getSharp = async () => {
+  if (isWorkers) return null;
+  return (await import('sharp')).default;
+};
 
 class UImageController {
   static async createImage(req, res, next) {
@@ -121,9 +126,12 @@ class UImageController {
       const compressedPath = originalPath.replace(/(\.[\w\d_-]+)$/i, '_compressed$1');
 
       // Use Sharp to compress/resize the image. For example, resize to 800x800 max:
-      await sharp(originalPath)
-        .resize(800, 800, { fit: 'inside' })
-        .toFile(compressedPath);
+      const sharp = await getSharp();
+      if (sharp) {
+        await sharp(originalPath)
+          .resize(800, 800, { fit: 'inside' })
+          .toFile(compressedPath);
+      }
 
       // Optionally, you may want to delete the original file if not needed:
       // fs.unlinkSync(originalPath);

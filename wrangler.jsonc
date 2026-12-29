@@ -1,8 +1,22 @@
 {
-  "name": "nokortech-teacher-class-nodejs",
-  "main": "worker.js",
-  "compatibility_date": "2026-08-01",
-  "compatibility_flags": ["nodejs_compat"],
-  "keep_vars": true,
-  "observability": { "enabled": true }
+    "define": {
+        "import.meta.url": "\"file:///worker.js\""
+    },
+	"name": "nokortech-teacher-class-nodejs",
+	"main": "worker.js",
+	"compatibility_date": "2026-08-01",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"keep_vars": true,
+	"observability": {
+		"enabled": true
+	},
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "eb99900b45774930bb1f1e7ee0749d58",
+			"localConnectionString": "mysql://root:RB_2026_X9@127.0.0.1:3306/NOKORTECH_LMS_DB"
+		}
+	]
 }

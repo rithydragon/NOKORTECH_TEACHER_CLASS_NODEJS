@@ -169,12 +169,22 @@ function throttle(scope, identity, [limit, windowSec]) {
 
 const resetThrottle = (scope, identity) => hits.delete(`${scope}:${identity}`);
 
-setInterval(() => {
+const cleanupThrottle = () => {
   const cutoff = Date.now() - 3600 * 1000;
   for (const [key, list] of hits) {
     if (!list.length || list[list.length - 1] < cutoff) hits.delete(key);
   }
-}, 10 * 60 * 1000).unref();
+};
+
+const canUseTimer = typeof setInterval === 'function' && typeof globalThis?.navigator === 'undefined';
+if (canUseTimer) {
+  try {
+    const timer = setInterval(cleanupThrottle, 10 * 60 * 1000);
+    if (timer && typeof timer.unref === 'function') timer.unref();
+  } catch {
+    // Workers disallow global-scope timers; cleanup happens on demand.
+  }
+}
 
 const PLACEHOLDERS = new Set(['', 'undefined', 'null']);
 

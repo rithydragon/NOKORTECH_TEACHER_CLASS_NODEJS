@@ -1,0 +1,1 @@
+This folder contains the built output assets for the worker "nokortech-teacher-class-nodejs" generated at 2026-12-29T06:08:11.975Z.

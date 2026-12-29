@@ -1,6 +1,11 @@
-import sharp from 'sharp';
 import path from 'path';
 import fs from 'fs';
+
+const isWorkers = globalThis.navigator?.userAgent === 'Cloudflare-Workers';
+const getSharp = async () => {
+  if (isWorkers) return null;
+  return (await import('sharp')).default;
+};
 
 const compressSize = async (req, res, next) => {
   // Check if there's an uploaded file
@@ -15,9 +20,12 @@ const compressSize = async (req, res, next) => {
 
     // Use Sharp to compress and optionally resize the image.
     // In this example, the image is resized to fit within 800x800 pixels
-    await sharp(originalPath)
-      .resize(800, 800, { fit: 'inside' })
-      .toFile(compressedPath);
+    const sharp = await getSharp();
+    if (sharp) {
+      await sharp(originalPath)
+        .resize(800, 800, { fit: 'inside' })
+        .toFile(compressedPath);
+    }
 
     // Optionally, if you don't need the original, delete it:
     // fs.unlinkSync(originalPath);
