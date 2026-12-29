@@ -31,9 +31,9 @@ import files from './routes/files.routes.js';
 import studentScore from './routes/studentScore.routes.js';
 import telegramStore from './routes/telegram_store.routes.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const publicDir = path.join(__dirname, 'public');
-const uploadsDir = path.join(__dirname, 'uploads');
+// const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// const publicDir = path.join(__dirname, 'public');
+// const uploadsDir = path.join(__dirname, 'uploads');
 
 const ENV = process.env.NODE_ENV || 'development';
 const isProd = ENV === 'production';
@@ -81,13 +81,13 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 // ---------- Static ----------
-app.use('/uploads', express.static(uploadsDir, {
-  // Let the frontends on other domains embed files.
-  setHeaders: (res) => {
-    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-  }
-}));
-app.use(express.static(publicDir));
+// app.use('/uploads', express.static(uploadsDir, {
+//   // Let the frontends on other domains embed files.
+//   setHeaders: (res) => {
+//     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+//   }
+// }));
+// app.use(express.static(publicDir));
 
 // ---------- Routes (auth first) ----------
 app.use('/api', authRoute);

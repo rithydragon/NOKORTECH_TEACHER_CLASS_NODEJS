@@ -33,6 +33,7 @@ const remoteConfig = {
   password: dot.REMOTE_PASSWORD,
   database: dot.REMOTE_DATABASE,
   port: dot.REMOTE_PORT,
+  disableEval: true,
   // ssl: {
   //   ca: fs.readFileSync(path.join(__dirname, 'path_to_cert', 'ca-cert.pem'))  // Replace with the actual path to your SSL certificate
   // },

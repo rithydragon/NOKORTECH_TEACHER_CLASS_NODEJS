@@ -129,3 +129,8 @@ Then smoke-test the affected API routes locally. See [CONTRIBUTING.md](CONTRIBUT
 ## License
 
 `package.json` declares ISC. Add a `LICENSE` file before publishing the repository as an open-source project.
+
+
+
+npx wrangler dev
+npx wrangler deploy

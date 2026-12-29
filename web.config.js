@@ -2,7 +2,8 @@ import 'dotenv/config';
 
 const prodOrigins = [
   'https://nokortechclass.app.riththydragon.site',
-  'https://nokortechlmsapp.vercel.app'
+  'https://nokortechlmsapp.vercel.app',
+  'https://nokortechclass.app.riththydragon.site'
 ];
 
 const toOrigin = (url) => url?.trim().replace(/\/+$/, '');
