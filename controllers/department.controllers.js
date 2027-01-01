@@ -4,7 +4,7 @@ import Department from '../models/department.models.js';
 class DepartmentController {
   static async createDepartment(req, res) {
     try {
-      const departmentId = await Department.create(req.body);
+      const departmentId = await Department.create(req);
       res.status(201).json({ id: departmentId, message: 'Department created successfully' });
     } catch (error) {
       res.status(500).json({ error: error.message });
@@ -25,7 +25,7 @@ class DepartmentController {
 
   static async updateDepartment(req, res) {
     try {
-      await Department.update(req.params.id, req.body);
+      await Department.update(req.query.Id ?? req.body.Id, req);
       res.status(200).json({ message: 'Department updated successfully' });
     } catch (error) {
       res.status(500).json({ error: error.message });
@@ -34,7 +34,7 @@ class DepartmentController {
 
   static async deleteDepartment(req, res) {
     try {
-      await Department.delete(req.params.id);
+      await Department.delete(req.query.Id ?? req.body.Id);
       res.status(200).json({ message: 'Department deleted successfully' });
     } catch (error) {
       res.status(500).json({ error: error.message });

@@ -9,11 +9,9 @@ import { parseDataSender, sendList } from '../utils/dataList.utils.js';
 
 export const getUser = async (req, res) => {
     try {
-        console.log("Decoded User:", req.user); // ✅ Check decoded token
-
         // Fetch user from DB
-        const user = await User.findById(req.user.id);
-        if (!user) return res.status(404).json({ error: "User not found" });
+        const user = await User.findById(req.user.UserId);
+        if (!user) return res.status(404).json({ Error: "User not found" });
 
         res.json({
             id: user.ID,
@@ -22,7 +20,7 @@ export const getUser = async (req, res) => {
             lastLogin: user.LAST_LOGIN
         });
     } catch (error) {
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ Error: "Internal server error" });
     }
 };
 
@@ -55,7 +53,7 @@ export const getUserProfile = async (req, res) => {
         const userProfile = await User.getUserProfile(userId);
         return res.status(200).json(userProfile);
     } catch (error) {
-        return res.status(500).json({ message: error.message || 'Internal server error' });
+        return res.status(500).json({ Message: error.message || 'Internal server error' });
     }
 }
 
@@ -64,19 +62,19 @@ export const getUserById = async (req, res) => {
     const { userId } = req.body;
 
     if (!userId) {
-        return res.status(400).json({ message: 'User ID is required' });
+        return res.status(400).json({ Message: 'User ID is required' });
     }
     try {
         const user = await User.findById(userId);
 
         if (!user) {
-            return res.status(404).json({ error: "User not found" });
+            return res.status(404).json({ Error: "User not found" });
         }
 
         res.json(user);
     } catch (error) {
         console.error("Error fetching user:", error);
-        res.status(500).json({ error: "Internal Server Error" });
+        res.status(500).json({ Error: "Internal Server Error" });
     }
 };
 
@@ -87,7 +85,7 @@ export const deleteUser = async (req, res) => {
         console.log("Request to delete user by id:", userId)
 
         if (!userId) {
-            return res.status(400).json({ success: false, message: 'UserId query param is required' });
+            return res.status(400).json({ Success: false, Message: 'UserId query param is required' });
         }
 
         // Validate ID
@@ -155,7 +153,7 @@ export async function createNewUser(req, res) {
 
         // Validate required fields
         if (!UserCode || !Username || !Email || !Password || !UserType || !Gender || !RoleId) {
-            return res.status(400).json({ error: "Missing required fields" });
+            return res.status(400).json({ Error: "Missing required fields" });
         }
 
         // Hash password
@@ -188,10 +186,10 @@ export async function createNewUser(req, res) {
 
         // Log success and return response
         console.log("User created successfully with ID:", userId);
-        res.status(201).json({ message: "User created successfully!", userId });
+        res.status(201).json({ Message: "User created successfully!", userId });
     } catch (error) {
         console.error("Error creating user:", error);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ Error: "Internal server error" });
     }
 }
 
@@ -249,7 +247,7 @@ export async function createUser(req, res) {
         console.log("Validating required fields...");
         if (!sanitizedUser.UserCode || !sanitizedUser.Username || !sanitizedUser.Email || !sanitizedUser.Password || !sanitizedUser.UserType || !sanitizedUser.Gender) {
             console.log("Missing required fields:", sanitizedUser);
-            // return res.status(400).json({ error: "Missing required fields" });
+            // return res.status(400).json({ Error: "Missing required fields" });
         }
 
         // Hash the password before storing
@@ -281,19 +279,19 @@ export async function createUser(req, res) {
 
         // Log success and return response
         console.log("User created successfully with ID:", userId);
-        res.status(201).json({ message: "User created successfully!", userId: userId });
+        res.status(201).json({ Message: "User created successfully!", userId: userId });
     } catch (error) {
         console.error("Error creating user:", error);
 
         // Log specific error message
         if (error.name === 'SequelizeUniqueConstraintError') {
-            console.error("Unique constraint error: User with this email or username already exists.");
-            return res.status(400).json({ error: "User with this email or username already exists" });
+            console.error("Unique constraint Error: User with this email or username already exists.");
+            return res.status(400).json({ Error: "User with this email or username already exists" });
         }
 
         // Handle general errors
-        console.error("Internal server error:", error);
-        res.status(500).json({ error: "Internal server error" });
+        console.error("Internal server Error:", error);
+        res.status(500).json({ Error: "Internal server error" });
     }
 }
 
@@ -301,21 +299,23 @@ export async function createUser(req, res) {
 export const updateUser = async (req, res) => {
     try {
         const userData = req.body; // Data to update
-        const { UserId: id } = req.body; // Extract the single user ID
+        const id = req.query.Id ?? req.body.Id
+        const updatedBy = req.audit.CreatedBy // Extract the single user ID
         const authUserId = req.user.UserId; // Get the ID of the authenticated user
         // Call the update function from the model
-        const result = await User.updateUser(id, userData, authUserId);
+        const result = await User.updateUser(id, userData, updatedBy);
+        console.log("result ------------- ", result)
 
         // Handle if no changes were detected
-        if (!result.updated) {
-            return res.status(200).json({ success: false, message: result.message });
+        if (!result.Updated) {
+            return res.status(200).json({ Success: false, Message: result.Message });
         }
 
         // Return success response if user updated
-        res.status(200).json({ success: true, message: result.message });
+        res.status(200).json({ Success: true, Message: result.Message });
     } catch (error) {
         console.error("Error updating user:", error);
-        res.status(500).json({ success: false, message: 'Failed to update user', error: error.message });
+        res.status(500).json({ Success: false, Message: 'Failed to update user', Error: error.message });
     }
 };
 
@@ -326,7 +326,7 @@ export const updateUserProfileImage = async (req, res) => {
         const imageFile = req.file; // Access uploaded file details
 
         if (!imageFile) {
-            return res.status(400).json({ error: "No image file uploaded" });
+            return res.status(400).json({ Error: "No image file uploaded" });
         }
 
         const imagePath = imageFile.path; // Path where the file is saved
@@ -347,10 +347,10 @@ export const updateUserProfileImage = async (req, res) => {
 
         // Log success and return response
         console.log("User image updated successfully for user ID:", userId);
-        res.status(200).json({ message: "User image updated successfully!", imagePath });
+        res.status(200).json({ Message: "User image updated successfully!", imagePath });
     } catch (error) {
         console.error("Error updating user image:", error);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ Error: "Internal server error" });
     }
 };
 
@@ -361,13 +361,13 @@ export const updateUserImage = async (req, res) => {
 
         // Ensure the authenticated user can only update their own image
         if (userId !== authenticatedUserId) {
-            return res.status(403).json({ error: "You are not authorized to update this user's image" });
+            return res.status(403).json({ Error: "You are not authorized to update this user's image" });
         }
 
         const imageFile = req.file; // Access uploaded file details
 
         if (!imageFile) {
-            return res.status(400).json({ error: "No image file uploaded" });
+            return res.status(400).json({ Error: "No image file uploaded" });
         }
 
         const imagePath = imageFile.path; // Path where the file is saved
@@ -388,9 +388,9 @@ export const updateUserImage = async (req, res) => {
 
         // Log success and return response
         console.log("User image updated successfully for user ID:", userId);
-        res.status(200).json({ message: "User image updated successfully!", imagePath });
+        res.status(200).json({ Message: "User image updated successfully!", imagePath });
     } catch (error) {
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ Error: "Internal server error" });
     }
 };
 
@@ -401,19 +401,19 @@ export const updateUserPhoneNumber = async (req, res) => {
 
         // Ensure the authenticated user can only update their own phone number
         if (userId !== authenticatedUserId) {
-            return res.status(403).json({ error: "You are not authorized to update this user's phone number" });
+            return res.status(403).json({ Error: "You are not authorized to update this user's phone number" });
         }
 
         const { PhoneNumber } = req.body; // Get the new phone number from the request body
 
         if (!PhoneNumber) {
-            return res.status(400).json({ error: "Phone number is required" });
+            return res.status(400).json({ Error: "Phone number is required" });
         }
 
         // Find the user by ID
         const user = await User.findByPk(userId);
         if (!user) {
-            return res.status(404).json({ error: "User not found" });
+            return res.status(404).json({ Error: "User not found" });
         }
 
         // Update the phone number
@@ -422,10 +422,10 @@ export const updateUserPhoneNumber = async (req, res) => {
 
         // Log success and return response
         console.log("User phone number updated successfully for user ID:", userId);
-        res.status(200).json({ message: "User phone number updated successfully!", user });
+        res.status(200).json({ Message: "User phone number updated successfully!", user });
     } catch (error) {
         console.error("Error updating user phone number:", error);
-        res.status(500).json({ error: "Internal server error" });
+        res.status(500).json({ Error: "Internal server error" });
     }
 };
 
@@ -437,13 +437,13 @@ export const changePassword = async (req, res) => {
         console.log("User ID from token:", UserId); // Log the userId for debugging
         const { CurrentPassword, NewPassword } = req.body; // `changedBy` is the user ID who made the change
         if (!CurrentPassword || !NewPassword) {
-            return res.status(400).json({ message: 'Missing password fields' });
+            return res.status(400).json({ Message: 'Missing password fields' });
         }
 
         const user = await User.findOneByUserId(id);
 
         if (!user) {
-            res.status(404).json({ message: 'User not found' });
+            res.status(404).json({ Message: 'User not found' });
         }
         const storedHash = user?.Password
         const testPassword = CurrentPassword
@@ -454,7 +454,7 @@ export const changePassword = async (req, res) => {
 
         const isMatch = await bcrypt.compare(CurrentPassword, user.Password);
         if (!isMatch) {
-            return res.status(401).json({ message: 'Current password is incorrect' });
+            return res.status(401).json({ Message: 'Current password is incorrect' });
         }
 
         user.Password = await bcrypt.hash(NewPassword, 12);
@@ -463,9 +463,9 @@ export const changePassword = async (req, res) => {
 
         await user.save();
 
-        res.json({ message: 'Password changed successfully' });
+        res.json({ Message: 'Password changed successfully' });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ Message: error.message });
     }
 };
 

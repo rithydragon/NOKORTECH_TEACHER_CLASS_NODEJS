@@ -2,31 +2,34 @@ import express from "express";
 import { authenticate } from '../middlewares/auth.middlewares.js';
 
 import {
-    getAllTeachings,
     getTeachingById,
     createTeaching,
     updateTeaching,
     deleteTeaching,
     updateAllTeachingsController,
     getTeachingList,
-    getRoomData, getTimeData
+    getRoomData, getTimeData,getTeachingClass
 } from "../controllers/teaching.controllers.js";
-
+import { attachAudit } from "../middlewares/audit.middlewares.js";
 
 const router = express.Router();
-// Apply authentication middleware to all routes
 router.use(authenticate);
+router.use(attachAudit);
 
-// router.post("/api/teaching/list", getAllTeachings);
-router.get("/api/teachings/list/:Id", authenticate, getTeachingById);
+// req.audit.CreatedBy
+// req.audit.UpdatedBy
+// const studentData = {
+//   ...req.body,
+//   CreatedBy: req.audit.CreatedBy,
+//   UpdatedBy: req.audit.UpdatedBy,
+// };
+router.post('/api/teaching/list1',authenticate, getTeachingList);
+router.post('/api/teaching/list',authenticate, getTeachingClass);
+router.post("/api/teachings/get", authenticate, getTeachingById);
 router.post("/api/teaching/create", authenticate, createTeaching);
-router.put("/api/teaching/update/:Id", authenticate, updateTeaching);
-router.delete("/api/teaching/delete/:Id", authenticate, deleteTeaching);
-router.put("/api/teachings/update_all", authenticate, updateAllTeachingsController);
-// POST route to fetch filtered teaching data
-
-
-router.post('/api/teaching/list',authenticate, getTeachingList);
+router.post("/api/teaching/update", authenticate, updateTeaching);
+router.get("/api/teaching/delete", authenticate, deleteTeaching);
+router.post("/api/teachings/update_all", authenticate, updateAllTeachingsController);
 
 // Route to fetch room data
 router.post('/api/room/list', authenticate, getRoomData);

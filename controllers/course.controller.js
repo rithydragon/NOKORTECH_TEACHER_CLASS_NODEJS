@@ -1,5 +1,4 @@
 import Course from "../models/course.models.js";
-import db from "../config/db.js";
 import { errorResponse,successResponse } from "../utils/response.utils.js"
 export const getAllCourse = async (req, res) => {
     try {
@@ -28,38 +27,19 @@ export const createCourse = async (req, res) => {
     const createdBy = req.user.UserId; // Get the authenticated user's ID
     console.log('User ID:', createdBy);
     try {
-        const { UserId, Role ,Permission,Action } = req.user || {}; // Get user details from authentication middleware
-        // Only enforce the gate when an explicit Action was supplied on the token
-        if (Action && Action !== "CREATE") {
-            return res.status(403).json({ message: "Forbidden: Not authorized to create a course" });
-        }
-        console.log('User ID:', UserId);
-
+        const { UserId } = req.user || {}; // Get user details from authentication middleware
         const {
             Code,
             Title,
             TitleEnglish,
             Description,
             Cost,
-            Status,
-            PayStatus,
             Level,
-            InstructorId,
             StartDate,
-            EndDate
+            EndDate,
+            Status,
         } = req.body;
-
-        // Verify the InstructorId belongs to an existing user.
-        // NOTE: USERS has no ROLE column, so the original
-        // "AND ROLE = 'Instructor'" clause was removed.
-        const [instructor] = await db.query(
-            "SELECT ID FROM USERS WHERE ID = ?", 
-            [InstructorId]
-        );
-
-        if (instructor.length === 0) {
-            return errorResponse(res, "Invalid Instructor ID. User must have 'Instructor' role.");
-        }
+        if(!Title) res.status(400).json({Success: false, Message: 'Title is required!'})
 
         // Create the course
         const courseId = await Course.create({
@@ -68,35 +48,63 @@ export const createCourse = async (req, res) => {
             TitleEnglish,
             Description,
             Cost,
-            Status,
-            PayStatus,
             Level,
-            InstructorId,
             StartDate,
             EndDate,
+            Status,
             CreatedBy: UserId, // Set CreatedBy from authenticated user
         });
-
-        console.log(`Course ID ${courseId} created successfully!`);
         return successResponse(res, "Course created successfully", { courseId });
 
     } catch (error) {
-        console.error("Error creating course:", error);
         return errorResponse(res, error.message);
     }
 };
 
 
-// export const createCourse = async (req, res) => {
-//     try {
-//         const courseData = req.body;
-//         const courseId = await Course.create(courseData);
-//         if(courseId) console.log(courseId, "Successfully!")
-//         successResponse(res, "Class created successfully", { courseId });
+export const updateCourse = async (req, res) => {
+    const updatedBy = req.user.UserId; // Get the authenticated user's ID
+    const courseIdDelete = req.query.Id ?? req.body.Id
+    try {
+        const {
+            Code,
+            Title,
+            TitleEnglish,
+            Description,
+            Cost,
+            Level,
+            StartDate,
+            EndDate,
+            Status,
+        } = req.body;
 
-//     } catch (error) {
-//         errorResponse(res, error.message);
-//     }
-// };
+        // Create the course
+        const courseId = await Course.update(courseIdDelete,{
+            Code,
+            Title,
+            TitleEnglish,
+            Description,
+            Cost,
+            Level,
+            StartDate,
+            EndDate,
+            Status,
+            UpdatedBy: updatedBy,
+        });
+        return successResponse(res, "Course created successfully", { courseId });
+
+    } catch (error) {
+        return errorResponse(res, error.message);
+    }
+};
 
 
+export const deleteCourse = (req,res) => {
+    const id = req.query.Id ?? req.body.Id
+    try{
+        Course.delete(id)
+        return successResponse(res, "Course created successfully",200);
+    }catch (error) {
+        return errorResponse(res, error.message);
+    }
+}

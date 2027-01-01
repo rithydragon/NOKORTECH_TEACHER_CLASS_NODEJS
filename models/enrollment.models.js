@@ -23,18 +23,20 @@ class Enrollment {
         e.ID AS Id,
         e.CODE AS EnrollmentCode,
         e.STUDENT_ID AS StudentId,
-        s.CODE AS StudentCode,
-        s.NAME AS StudentName,
         e.CLASS_ID AS ClassId,
         c.CODE AS ClassCode,
         e.COURSE_ID AS CourseId,
+        s.CODE AS StudentCode,
+        s.NAME AS StudentName,
+        s.NAME_ENGLISH AS StudentNameEnglish,
         co.CODE AS CourseCode,
         co.TITLE AS CourseTitle,
+        co.TITLE_ENGLISH AS CourseTitleEnglish,
         e.ENROLLED_DATE AS EnrolledDate,
         e.STATUS AS Status,
-        e.NOTE AS Note,
-        e.CREATED_DATE AS CreatedDate,
-        e.UPDATED_DATE AS UpdatedDate,
+        e.DESCRIPTION AS Description,
+        e.CREATED_DATE AS CreatedAt,
+        e.UPDATED_DATE AS UpdatedAt,
         u.USERNAME AS CreatedBy,
         uu.USERNAME AS UpdatedBy
       FROM ENROLLMENTS e
@@ -77,7 +79,7 @@ class Enrollment {
         co.TITLE AS CourseTitle,
         e.ENROLLED_DATE AS EnrolledDate,
         e.STATUS AS Status,
-        e.NOTE AS Note,
+        e.DESCRIPTION AS Note,
         e.CREATED_DATE AS CreatedDate,
         e.UPDATED_DATE AS UpdatedDate,
         u.USERNAME AS CreatedBy,  
@@ -118,7 +120,7 @@ class Enrollment {
 
       const [result] = await conn.query(
         `INSERT INTO ENROLLMENTS
-          (CODE, STUDENT_ID, CLASS_ID, COURSE_ID, ENROLLED_DATE, STATUS, NOTE, CREATED_BY)
+          (CODE, STUDENT_ID, CLASS_ID, COURSE_ID, ENROLLED_DATE, STATUS, DESCRIPTION, CREATED_BY)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           enrollment.Code,
@@ -155,14 +157,14 @@ class Enrollment {
 
       await conn.query(
         `UPDATE ENROLLMENTS
-         SET CLASS_ID = ?, COURSE_ID = ?, ENROLLED_DATE = ?, STATUS = ?, NOTE = ?, UPDATED_BY = ?
+         SET CLASS_ID = ?, COURSE_ID = ?, ENROLLED_DATE = ?, STATUS = ?, DESCRIPTION = ?, UPDATED_BY = ?
          WHERE ID = ?`,
         [
           enrollment.ClassId,
           enrollment.CourseId,
           enrollment.EnrolledDate,
           enrollment.Status,
-          enrollment.Note || null,
+          enrollment.Description || null,
           enrollment.UpdatedBy,
           id,
         ]
@@ -245,7 +247,7 @@ class Enrollment {
         co.TITLE AS CourseTitle
        FROM CLASS c
        LEFT JOIN COURSES co ON c.COURSE_ID = co.ID
-       WHERE c.STATUS = 'Enable'
+       -- WHERE c.STATUS = "ENABLED"
        ORDER BY c.CODE`
     );
     return rows;
@@ -255,7 +257,7 @@ class Enrollment {
     const [rows] = await db.query(
       `SELECT ID AS Id, CODE AS Code, TITLE AS Title
        FROM COURSES
-       WHERE STATUS = 'active'
+       WHERE STATUS = 1
        ORDER BY TITLE`
     );
     return rows;

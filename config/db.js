@@ -33,7 +33,8 @@ const createWorkersDb = async () => {
 // Node (local scripts, VPS): a normal pool. Connects on first query.
 const createNodeDb = () => {
   const { env } = process;
-  const prefix = env.REMOTE_HOST ? 'REMOTE' : 'DB';
+  const prefix = env.NODE_ENV == 'production' ? 'REMOTE' : 'DB';
+  console.log("Prefix connect ------------- ", prefix)
 
   return mysql.createPool({
     host: env[`${prefix}_HOST`] ?? '127.0.0.1',

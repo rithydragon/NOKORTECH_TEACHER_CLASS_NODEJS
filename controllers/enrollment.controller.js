@@ -1,5 +1,6 @@
 import Enrollment from "../models/enrollment.models.js";
 import { successResponse, errorResponse } from "../utils/response.utils.js";
+import mergeObjDeep from '../utils/mergeObjDeep.js'
 
 const codePrefix = "ENR";
 
@@ -25,23 +26,14 @@ export const list = async (req, res) => {
     const status = req.body.status || req.query.status || "";
 
     const { rows, total } = await Enrollment.getAll({
+    // const rows = await Enrollment.getAll({
       page,
       limit,
       search,
       status,
     });
-
-    return res.json([
-      ...rows,
-      {
-        Records: total,
-        TotalRecord: Math.ceil(total / limit),
-        Pages: limit,
-      },
-    ]);
-
+    return res.json(rows);
   } catch (error) {
-    console.error("Error listing enrollments:", error);
     return errorResponse(res, 500, error.message);
   }
 };
@@ -67,12 +59,12 @@ export const info = async (req, res) => {
 // POST /api/enrollment/options
 export const options = async (req, res) => {
   try {
-    const [students, classes, courses] = await Promise.all([
+    const [Students, Classes, Courses] = await Promise.all([
       Enrollment.getStudentOptions(),
       Enrollment.getClassOptions(),
       Enrollment.getCourseOptions(),
     ]);
-    return res.json({ success: true, students, classes, courses });
+    return res.json({ success: true, Students, Classes, Courses });
   } catch (error) {
     console.error("Error loading enrollment options:", error);
     return errorResponse(res, 500, error.message);
@@ -86,12 +78,12 @@ export const create = async (req, res) => {
     const { StudentId, ClassId, CourseId } = req.body;
 
     if (!StudentId || !ClassId || !CourseId) {
-      return res.status(400).json({ success: false, message: "Student, Class and Course are required" });
+      return res.status(400).json({ success: false, Message: "Student, Class and Course are required" });
     }
 
     const duplicate = await Enrollment.findDuplicate({ StudentId, ClassId, CourseId });
     if (duplicate) {
-      return res.status(400).json({ success: false, message: "Enrollment already exists for this student-class-course" });
+      return res.status(400).json({ success: false, Message: "Enrollment already exists for this student-class-course" });
     }
 
     const enrollmentId = await Enrollment.create({
@@ -105,35 +97,35 @@ export const create = async (req, res) => {
       CreatedBy: createdBy,
     });
 
-    return res.status(201).json({ success: true, message: "Enrollment created successfully", id: enrollmentId });
+    return res.status(201).json({ success: true, Message: "Enrollment created successfully", id: enrollmentId });
   } catch (error) {
-    console.error("Error creating enrollment:", error);
     return errorResponse(res, 500, error.message);
   }
 };
 
 // POST /api/enrollment/update  { Id, StudentId, ClassId, CourseId, EnrolledDate?, Status?, Note? }
 export const update = async (req, res) => {
-  const updatedBy = req.user?.UserId || req.user?.id;
+  const updatedBy = req.user?.UserId
+  const dataReq = req.body
   try {
-    const id = req.body.Id || req.body.id;
+    const id = req.body.Id || req.query.Id;
     if (!id) {
-      return res.status(400).json({ success: false, message: "Enrollment ID is required" });
+      return res.status(400).json({ success: false, Message: "Enrollment ID is required" });
     }
 
     const existing = await Enrollment.getById(id);
     if (!existing) {
-      return res.status(404).json({ success: false, message: "Enrollment not found" });
+      return res.status(404).json({ success: false, Message: "Enrollment not found" });
     }
 
     const { StudentId, ClassId, CourseId } = req.body;
     if (!StudentId || !ClassId || !CourseId) {
-      return res.status(400).json({ success: false, message: "Student, Class and Course are required" });
+      return res.status(400).json({ success: false, Message: "Student, Class and Course are required" });
     }
 
     const duplicate = await Enrollment.findDuplicate({ StudentId, ClassId, CourseId, excludeId: id });
     if (duplicate) {
-      return res.status(400).json({ success: false, message: "Enrollment already exists for this student-class-course" });
+      return res.status(400).json({ success: false, Message: "Enrollment already exists for this student-class-course" });
     }
 
     await Enrollment.update(id, {
@@ -141,12 +133,12 @@ export const update = async (req, res) => {
       ClassId,
       CourseId,
       EnrolledDate: toDate(req.body.EnrolledDate),
-      Status: req.body.Status || existing.Status || "Enrolled",
-      Note: req.body.Note || null,
+      Status: dataReq.Status || existing.Status || "Enrolled",
+      Description: dataReq.Description || null,
       UpdatedBy: updatedBy,
     });
 
-    return res.json({ success: true, message: "Enrollment updated successfully" });
+    return res.json({ success: true, Message: "Enrollment updated successfully" });
   } catch (error) {
     console.error("Error updating enrollment:", error);
     return errorResponse(res, 500, error.message);
@@ -158,16 +150,16 @@ export const remove = async (req, res) => {
   try {
     const id = req.body?.Id || req.body?.id || req.query.Id || req.query.id;
     if (!id) {
-      return res.status(400).json({ success: false, message: "Enrollment ID is required" });
+      return res.status(400).json({ success: false, Message: "Enrollment ID is required" });
     }
 
     const existing = await Enrollment.getById(id);
     if (!existing) {
-      return res.status(404).json({ success: false, message: "Enrollment not found" });
+      return res.status(404).json({ success: false, Message: "Enrollment not found" });
     }
 
     await Enrollment.delete(id);
-    return res.json({ success: true, message: "Enrollment deleted successfully" });
+    return res.json({ success: true, Message: "Enrollment deleted successfully" });
   } catch (error) {
     console.error("Error deleting enrollment:", error);
     return errorResponse(res, 500, error.message);

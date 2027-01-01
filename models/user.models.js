@@ -1562,7 +1562,6 @@ WHERE U.ID = ?;
         await db.execute(sql, [UserId, ImagePath, FileType, CreatedBy]);
     }
 
-
     static async findByPk(userId) {
         console.log("Finding user by ID:", userId);
         try {
@@ -1655,40 +1654,33 @@ WHERE U.ID = ?;
 
 
     static async updateUser(id, userData, authUserId) {
-
-        const {
-            Name, NameEnglish, Username, Email, Password,
-            Gender, UserType, DateOfBirth, PlaceOfBirth,
-            Address, PhoneNumber
-        } = userData;
-
         // Fetch existing user to check for changes
         const existingUser = await this.findById(id);
         if (!existingUser) return null;
 
         let hashedPassword = existingUser.PASSWORD; // Keep old password if not updating
-        if (Password) {
+        if (userData.Password) {
             hashedPassword = await bcrypt.hash(Password, 10);
         }
 
-        // Check if any data has changed before updating
-        const hasChanges =
-            Name !== existingUser.NAME ||
-            NameEnglish !== existingUser.NAME_ENGLISH ||
-            Username !== existingUser.USERNAME ||
-            Email !== existingUser.EMAIL ||
-            hashedPassword !== existingUser.PASSWORD ||
-            Gender !== existingUser.GENDER ||
-            UserType !== existingUser.USER_TYPE ||
-            new Date(DateOfBirth).toISOString() !== new Date(existingUser.DOB).toISOString() ||
-            PlaceOfBirth !== existingUser.POB ||
-            Address !== existingUser.ADDRESS ||
-            PhoneNumber !== existingUser.PHONE_NUMBER;
+        // // Check if any data has changed before updating
+        // const hasChanges =
+        //     Name !== existingUser.NAME ||
+        //     NameEnglish !== existingUser.NAME_ENGLISH ||
+        //     Username !== existingUser.USERNAME ||
+        //     Email !== existingUser.EMAIL ||
+        //     hashedPassword !== existingUser.PASSWORD ||
+        //     Gender !== existingUser.GENDER ||
+        //     UserType !== existingUser.USER_TYPE ||
+        //     new Date(DateOfBirth).toISOString() !== new Date(existingUser.DOB).toISOString() ||
+        //     PlaceOfBirth !== existingUser.POB ||
+        //     Address !== existingUser.ADDRESS ||
+        //     PhoneNumber !== existingUser.PHONE_NUMBER;
 
 
-        if (!hasChanges) {
-            return { message: "No changes detected", updated: false };
-        }
+        // if (!hasChanges) {
+        //     return { message: "No changes detected", updated: false };
+        // }
 
         // Execute SQL query to update user only if changes exist
         const [result] = await db.query(
@@ -1698,35 +1690,16 @@ WHERE U.ID = ?;
                  ADDRESS = ?, PHONE_NUMBER = ?, UPDATED_BY = ?, UPDATED_AT = NOW() 
              WHERE ID = ?`,
             [
-                Name, NameEnglish, Username, Email, hashedPassword,
-                Gender, UserType, DateOfBirth, PlaceOfBirth,
-                Address, PhoneNumber, authUserId, id,
+                userData.Name, userData.NameEnglish, userData.Username, userData.Email, hashedPassword,
+                userData.Gender,userData. UserType, userData.DateOfBirth, userData.PlaceOfBirth,
+                userData.Address, userData.PhoneNumber, authUserId, id,
             ]
         );
-        console.log("Update result:", result);
-
         return {
-            message: "User updated successfully",
-            updated: result.affectedRows > 0
+            Message: "User updated successfully",
+            Updated: result.affectedRows > 0
         };
     }
-
-    // const insertImages = async () => {
-    //     const query = `
-    //       INSERT INTO UIMAGE (USER_ID, IMAGEPATH, FILE_TYPE, CREATED_BY)
-    //       VALUES
-    //       (128, '/uploads/users/RITHY_PHOTO_PROFILE4X6.jpg', 'image/jpeg', 1),
-    //       (141, '/uploads/users/MEALEA_SMALL.png', 'image/png', 1),
-    //       (139, '/uploads/users/SOPHEAP_OUN.JPG', 'image/jpeg', 1);
-    //     `;
-
-    //     try {
-    //       const [result] = await db.query(query);
-    //       console.log('Images inserted successfully:', result);
-    //     } catch (error) {
-    //       console.error('Error inserting images:', error);
-    //     }
-    //   };
 
     // import { DataTypes } from 'sequelize';
     // import sequelize from '../config/database'; // Adjust the path to your database configuration

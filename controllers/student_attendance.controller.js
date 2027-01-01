@@ -8,9 +8,9 @@ class StudentAttendanceController {
   //       RECORDED_BY: req.user.UserId // Assuming you have user authentication
   //     };
   //     const id = await StudentAttendanceModel.create(attendanceData);
-  //     res.status(201).json({ id, message: 'Attendance recorded successfully' });
+  //     res.status(201).json({ id, Message: 'Attendance recorded successfully' });
   //   } catch (error) {
-  //     res.status(400).json({ error: error.message });
+  //     res.status(400).json({ Message: error.message });
   //   }
   // }
   // // const { studentId, date, typeId, notes } = req.body;
@@ -25,11 +25,11 @@ class StudentAttendanceController {
   //   try {
   //     const affectedRows = await StudentAttendanceModel.update(req.body.Id, req.body);
   //     if (affectedRows === 0) {
-  //       return res.status(404).json({ message: 'Attendance record not found' });
+  //       return res.status(404).json({ Message: 'Attendance record not found' });
   //     }
-  //     res.json({ message: 'Attendance updated successfully' });
+  //     res.json({ Message: 'Attendance updated successfully' });
   //   } catch (error) {
-  //     res.status(400).json({ error: error.message });
+  //     res.status(400).json({ Message: error.message });
   //   }
   // }
   // controllers/studentAttendance.controller.js
@@ -40,13 +40,13 @@ class StudentAttendanceController {
 
       // Validate required fields
       if (!studentId || !date || !typeId) {
-        return res.status(400).json({ error: 'Missing required fields (studentId, date, typeId)' });
+        return res.status(400).json({ Message: 'Missing required fields (studentId, date, typeId)' });
       }
 
       // Check for existing attendance
       const exists = await StudentAttendanceModel.checkExistingAttendance(studentId, scheduleId, date);
       if (exists) {
-        return res.status(409).json({ error: 'Attendance record already exists for this student on this date' });
+        return res.status(409).json({ Message: 'Attendance record already exists for this student on this date' });
       }
 
       const attendanceData = {
@@ -63,26 +63,26 @@ class StudentAttendanceController {
       res.status(201).json({
         success: true,
         id: insertedId,
-        message: 'Attendance record created successfully'
+        Message: 'Attendance record created successfully'
       });
     } catch (error) {
-      console.error('Create error:', error);
+      console.error('Create Message:', error);
       if (error.code === 'ER_NO_REFERENCED_ROW_2') {
-        return res.status(400).json({ error: 'Invalid reference (student, schedule, or type not found)' });
+        return res.status(400).json({ Message: 'Invalid reference (student, schedule, or type not found)' });
       }
-      res.status(500).json({ error: 'Failed to create student attendance' });
+      res.status(500).json({ Message: 'Failed to create student attendance' });
     }
   };
 
   static updateStudentAttendanceType = async (req, res) => {
     try {
       const { AttendanceTypeId, StudentId, ScheduleId, Date, TypeId, Notes } = req.body;
-      console.log("Update Student Attendance Type Body: ", req.body);
+      console.log("Update Student Attendance Type Body----------: ", req.body);
       const UpdatedBy = req.user.UserId || null; // Assuming you have user authentication
 
       // Validate required fields
       if (!AttendanceTypeId) {
-        return res.status(400).json({ error: 'AttendanceTypeId is required' });
+        return res.status(400).json({ Message: 'AttendanceTypeId is required' });
       }
 
       const attendanceData = {
@@ -95,20 +95,20 @@ class StudentAttendanceController {
       const affectedRows = await StudentAttendanceModel.updateStudentAttendanceType(AttendanceTypeId, StudentId, attendanceData,UpdatedBy);
 
       if (affectedRows === 0) {
-        return res.status(404).json({ error: 'Attendance record not found' });
+        return res.status(404).json({ Message: 'Attendance record not found' });
       }
 
       res.status(200).json({
         success: true,
         updated: affectedRows,
-        message: 'Attendance record updated successfully'
+        Message: 'Attendance record updated successfully'
       });
     } catch (error) {
-      console.error('Update error:', error);
+      console.error('Update Message:', error);
       if (error.code === 'ER_NO_REFERENCED_ROW_2') {
-        return res.status(400).json({ error: 'Invalid reference (student, schedule, or type not found)' });
+        return res.status(400).json({ Message: 'Invalid reference (student, schedule, or type not found)' });
       }
-      res.status(500).json({ error: 'Failed to update student attendance' });
+      res.status(500).json({ Message: 'Failed to update student attendance',Details:{ Message: error.Message|| 'Attendance record not found'}});
     }
   };
 
@@ -118,7 +118,7 @@ class StudentAttendanceController {
 
       // Validate required fields
       if (!id) {
-        return res.status(400).json({ error: 'Attendance record ID is required' });
+        return res.status(400).json({ Message: 'Attendance record ID is required' });
       }
 
       const attendanceData = {
@@ -133,27 +133,27 @@ class StudentAttendanceController {
       const affectedRows = await StudentAttendanceModel.updateAttendance(id, attendanceData);
 
       if (affectedRows === 0) {
-        return res.status(404).json({ error: 'Attendance record not found' });
+        return res.status(404).json({ Message: 'Attendance record not found' });
       }
 
       res.status(200).json({
         success: true,
         updated: affectedRows,
-        message: 'Attendance record updated successfully'
+        Message: 'Attendance record updated successfully'
       });
     } catch (error) {
-      console.error('Update error:', error);
+      console.error('Update Message:', error);
       if (error.code === 'ER_NO_REFERENCED_ROW_2') {
-        return res.status(400).json({ error: 'Invalid reference (student, schedule, or type not found)' });
+        return res.status(400).json({ Message: 'Invalid reference (student, schedule, or type not found)' });
       }
-      res.status(500).json({ error: 'Failed to update student attendance' });
+      res.status(500).json({ Message: 'Failed to update student attendance',Details:{ Message: error|| 'Attendance record not found'}});
     }
   };
 
   // Controller
   static async updateStudentAttendance2(req, res) {
     const { id, studentId, typeId, notes, scheduleId, attendanceDate } = req.body;
-    if (!id) return res.status(400).json({ error: "Attendance ID is required for update" });
+    if (!id) return res.status(400).json({ Message: "Attendance ID is required for update" });
 
     try {
       await pool.query(`
@@ -162,10 +162,10 @@ class StudentAttendanceController {
       WHERE ID = ?
     `, [studentId, typeId, notes, scheduleId, attendanceDate, id]);
 
-      res.json({ message: "Attendance updated successfully" });
+      res.json({ Message: "Attendance updated successfully" });
     } catch (err) {
       console.error(err);
-      res.status(500).json({ error: "Database error during update" });
+      res.status(500).json({ Message: "Database error during update" });
     }
   }
 
@@ -175,11 +175,11 @@ class StudentAttendanceController {
     try {
       const affectedRows = await StudentAttendanceModel.delete(Id);
       if (affectedRows === 0) {
-        return res.status(404).json({ message: 'Attendance record not found' });
+        return res.status(404).json({ Message: 'Attendance record not found' });
       }
-      res.json({ message: 'Attendance deleted successfully' });
+      res.json({ Message: 'Attendance deleted successfully' });
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ Message: error.message });
     }
   }
 
@@ -188,7 +188,7 @@ class StudentAttendanceController {
       const attendance = await StudentAttendanceModel.findByStudent(req.params.studentId);
       res.json(attendance);
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ Message: error.message });
     }
   }
 
@@ -197,7 +197,7 @@ class StudentAttendanceController {
       const attendance = await StudentAttendanceModel.findAttendanceType();
       res.json(attendance);
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ Message: error.message });
     }
   }
 
@@ -206,7 +206,7 @@ class StudentAttendanceController {
       const attendance = await StudentAttendanceModel.findAttendanceType();
       res.json(attendance);
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ Message: error.message });
     }
   }
 
@@ -217,7 +217,7 @@ class StudentAttendanceController {
 
       const basicInfo = await StudentAttendanceModel.getStudentBasicInfo(studentId);
       if (!basicInfo) {
-        return res.status(404).json({ message: 'Student not found' });
+        return res.status(404).json({ Message: 'Student not found' });
       }
 
       const attendanceSummary = await StudentAttendanceModel.getStudentAttendanceSummary(studentId);
@@ -227,7 +227,7 @@ class StudentAttendanceController {
         AttendanceSummary: attendanceSummary
       });
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ Message: error.message });
     }
   }
 
@@ -249,7 +249,7 @@ class StudentAttendanceController {
       });
     } catch (error) {
       console.error("Error getting daily attendance:", error.message);
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ Message: error.message });
     }
   }
 
@@ -261,7 +261,7 @@ class StudentAttendanceController {
       const { StartDate, endDate } = req.query;
 
       if (!StartDate || !endDate) {
-        return res.status(400).json({ message: 'Both StartDate and endDate parameters are required' });
+        return res.status(400).json({ Message: 'Both StartDate and endDate parameters are required' });
       }
 
       const attendance = await StudentAttendanceModel.getAttendanceByDateRange(StartDate, endDate);
@@ -272,7 +272,7 @@ class StudentAttendanceController {
         AttendanceRecords: attendance
       });
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ Message: error.message });
     }
   }
 
@@ -280,29 +280,27 @@ class StudentAttendanceController {
     console.log("Get att by date range --------- : ", req.body)
     try {
       const { StartDate, EndDate, ClassId, Status } = req.body;
-      console.log("Start Date  : ", StartDate)
-      console.log("End Date  : ", EndDate)
 
-      // if (!StartDate || EndDate) {
-      //   return res.status(400).json({ 
-      //     success: false,
-      //     message: 'Both StartDate and endDate parameters are required',
-      //     code: 'MISSING_DATE_RANGE'
-      //   });
-      // }
+      if (!StartDate || EndDate) {
+        return res.status(400).json({ 
+          success: false,
+          Message: 'Both StartDate and endDate parameters are required',
+          code: 'MISSING_DATE_RANGE'
+        });
+      }
 
       // // Validate date format (optional)
       // if (StartDate || !isValidDate(StartDate)) {
       //   return res.status(400).json({
       //     success: false,
-      //     message: 'Invalid date format. Please use YYYY-MM-DD',
+      //     Message: 'Invalid date format. Please use YYYY-MM-DD',
       //     code: 'INVALID_DATE_FORMAT'
       //   });
       // }
       // if (EndDate && !isValidDate(EndDate)) {
       //   return res.status(400).json({
       //     success: false,
-      //     message: 'Invalid end date format. Please use YYYY-MM-DD',
+      //     Message: 'Invalid end date format. Please use YYYY-MM-DD',
       //     code: 'INVALID_DATE_FORMAT'
       //   });
       // }
@@ -344,8 +342,8 @@ class StudentAttendanceController {
       console.error('Error fetching attendance by date range:', error);
       res.status(500).json({
         success: false,
-        message: 'Failed to fetch attendance records',
-        error: process.env.NODE_ENV === 'development' ? error.message : undefined,
+        Message: 'Failed to fetch attendance records',
+        Message: process.env.NODE_ENV === 'development' ? error.message : undefined,
         code: 'SERVER_ERROR'
       });
     }
@@ -359,7 +357,7 @@ class StudentAttendanceController {
       if ((StartDate && isNaN(Date.parse(StartDate))) || (EndDate && isNaN(Date.parse(EndDate)))) {
         return res.status(400).json({
           success: false,
-          message: 'Invalid date format. Use YYYY-MM-DD',
+          Message: 'Invalid date format. Use YYYY-MM-DD',
           code: 'INVALID_DATE_FORMAT'
         });
       }
@@ -371,8 +369,6 @@ class StudentAttendanceController {
         ClassId || null,
         Status || null
       );
-      console.log("Attendance records fetched: ", attendance);
-
       const studentList = await Student.getAllStudents();
 
       // Summary stats
@@ -383,8 +379,8 @@ class StudentAttendanceController {
         : 0;
       // Respond with detailed data
       res.json({
-        success: true,
-        meta: {
+        Success: true,
+        Meta: {
           StartDate: StartDate || 'All Dates',
           EndDate: EndDate || 'All Dates',
           TotalRecords: attendance.length,
@@ -392,9 +388,9 @@ class StudentAttendanceController {
           absentCount,
           attendanceRate
         },
-        student: studentList,
-        records: attendance,
-        classes: [...new Map(attendance.map(a => [`${a.ClassId}`, {
+        Students: studentList,
+        Records: attendance,
+        Classes: [...new Map(attendance.map(a => [`${a.ClassId}`, {
           ClassId: a.ClassId,
           ClassName: a.ClassName
         }])).values()]
@@ -403,9 +399,9 @@ class StudentAttendanceController {
       console.error('Error fetching attendance by date range:', error);
       res.status(500).json({
         success: false,
-        message: 'Failed to fetch attendance records',
+        Message: 'Failed to fetch attendance records',
         code: 'SERVER_ERROR',
-        error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        Message: process.env.NODE_ENV === 'development' ? error.message : undefined
       });
     }
   }
@@ -424,17 +420,13 @@ class StudentAttendanceController {
       }
 
       const disabledDays = await StudentAttendanceModel.getDisabledDaysFromDB(StartDate, EndDate)
-
-      res.json({
-        success: true,
-        data: disabledDays
-      })
+      res.json(disabledDays)
     } catch (error) {
       console.error('Error fetching disabled days:', error)
       res.status(500).json({
         success: false,
-        message: 'Failed to load disabled days',
-        error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        Message: 'Failed to load disabled days',
+        Message: process.env.NODE_ENV === 'development' ? error.message : undefined
       })
     }
   }
@@ -450,7 +442,7 @@ class StudentAttendanceController {
         ClassAttendanceSummary: summary
       });
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      res.status(500).json({ Message: error.message });
     }
   }
 

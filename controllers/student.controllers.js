@@ -78,11 +78,11 @@ export const getStudentById = async (req, res) => {
 
 export const createStudent = async (req, res) => {
   try {
-    const audit = getAuditFields(req, true);
-
     const studentData = {
+      ...req.audit.CreatedBy,
+      ...req.audit.UpdatedBy,
       ...req.body,
-      ...audit,
+      ...req.user.UserId
     };
 
     delete studentData.Id;

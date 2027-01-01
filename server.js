@@ -34,15 +34,16 @@ import telegramStore from './routes/telegram_store.routes.js';
 // const publicDir = path.join(__dirname, 'public');
 // const uploadsDir = path.join(__dirname, 'uploads');
 
-const ENV = process.env.NODE_ENV || 'development';
+const { env } = process
+const ENV = env.NODE_ENV || 'development';
 const isProd = ENV === 'production';
-const isDevDetail = process.env.NODE_ENV === 'development';
-const PORT = process.env.PORT || 10000;
+const isDevDetail = env.NODE_ENV === 'development';
+const PORT = env.PORT || 10000;
 
 const app = express();
 
 // Number of reverse proxies in front of the app.
-app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
+app.set('trust proxy', Number(env.TRUST_PROXY ?? 1));
 
 // ---------- Security ----------
 app.use(helmet({
@@ -58,7 +59,7 @@ app.use(helmet({
           'https://nokortechcms.api.riththydragon.site',
           'https://nokortechlmsapp.vercel.app',
           'http://localhost:3000',
-        // process.env.CLIENT_URL || 'http://localhost:3000'
+        // env.CLIENT_URL || 'http://localhost:3000'
       ]
     }
   },

@@ -1,6 +1,5 @@
 
 import db from "../config/db.js";
-
 class Student {
   // ==========================================
   // CONFIGURATION
@@ -10,9 +9,9 @@ class Student {
     return {
       Id: "s.ID",
       Code: "s.CODE",
-      StudentCode: "s.STUDENT_CODE",
-      StudentName: "s.NAME",
-      StudentNameEnglish: "s.NAME_ENGLISH",
+      Code: "s.STUDENT_CODE",
+      Name: "s.NAME",
+      NameEnglish: "s.NAME_ENGLISH",
       Email: "s.EMAIL",
       Gender: "s.GENDER",
       DOB: "s.DOB",
@@ -165,12 +164,12 @@ class Student {
       SELECT
         s.ID AS Id,
         s.CODE AS Code,
-        s.STUDENT_CODE AS StudentCode,
+        -- s.STUDENT_CODE AS Code,
 
-        s.NAME AS StudentName,
-        s.NAME_ENGLISH AS StudentNameEnglish,
-        s.NAME_KH AS StudentNameKhmer,
-        s.NAME_EN AS StudentNameEn,
+        s.NAME AS Name,
+        s.NAME_ENGLISH AS NameEnglish,
+        s.NAME_KH AS NameKhmer,
+        s.NAME_EN AS NameEn,
 
         s.FIRST_NAME AS FirstName,
         s.LAST_NAME AS LastName,
@@ -429,12 +428,12 @@ class Student {
   static async create(student) {
     const allowedFields = {
       CODE: student.Code,
-      STUDENT_CODE: student.StudentCode,
+      STUDENT_CODE: student.Code,
 
-      NAME: student.StudentName,
-      NAME_ENGLISH: student.StudentNameEnglish,
-      NAME_KH: student.StudentNameKhmer,
-      NAME_EN: student.StudentNameEn,
+      NAME: student.Name,
+      NAME_ENGLISH: student.NameEnglish,
+      NAME_KH: student.NameKhmer,
+      NAME_EN: student.NameEn,
 
       FIRST_NAME: student.FirstName,
       LAST_NAME: student.LastName,
@@ -468,12 +467,11 @@ class Student {
         ([, value]) => value !== undefined
       )
     );
-
-    console.log("data student create ------------ ", data)
-
     // if (!data.EMAIL || !data.GENDER) {
     //   throw new Error("Email and Gender are required.");
     // }
+    console.log("data student create ------------ ", data)
+    if(data.EMAIL ==  student.Email) throw new Error("Duplicated email! Please use new one!")
 
     const [result] = await db.query(
       "INSERT INTO STUDENTS SET ?",
@@ -490,12 +488,12 @@ class Student {
   static async update(id, student) {
     const allowedFields = {
       CODE: student.Code,
-      STUDENT_CODE: student.StudentCode,
+      STUDENT_CODE: student.Code,
 
-      NAME: student.StudentName,
-      NAME_ENGLISH: student.StudentNameEnglish,
-      NAME_KH: student.StudentNameKhmer,
-      NAME_EN: student.StudentNameEn,
+      NAME: student.Name,
+      NAME_ENGLISH: student.NameEnglish,
+      NAME_KH: student.NameKhmer,
+      NAME_EN: student.NameEn,
 
       FIRST_NAME: student.FirstName,
       LAST_NAME: student.LastName,
@@ -693,6 +691,11 @@ class Student {
       Pages: 1,
       Records: 100,
     });
+  }
+
+  static async importScores(scores) {
+    await db.query('INSERT INTO SCORES (STUDENT_ID, SUBJECT_ID, SCORE, DESCRIPTION, NOTE, CREATED_BY) VALUES ?',
+        [scores.map(s => [s.student_id, s.subject_id, s.score, s.description, s.note, s.created_by])]);
   }
 }
 

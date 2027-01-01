@@ -5,20 +5,20 @@ class Subject {
     static async findAll() {
         let query = `
             SELECT 
-            S.ID AS SubjectId,
-            S.CODE AS SubjectCode,
-            S.NAME AS SubjectName,
-            S.NAME_ENGLISH AS SubjectNameEnglish,
-            S.DESCRIPTION AS SubjectDescription,
-            S.CREATED_BY AS CreatedBy,
-            S.CREATED_DATE AS CreatedDate,
-            S.UPDATED_BY AS UpdatedBy,
-            S.UPDATED_DATE AS UpdatedDate,
-            (SELECT U.USER_CODE FROM USERS U WHERE U.ID = S.CREATED_BY) AS UserCode,
-            (SELECT U.NAME FROM USERS U WHERE U.ID = S.CREATED_BY) AS UserName,
-            (SELECT U.NAME_ENGLISH FROM USERS U WHERE U.ID = S.CREATED_BY) AS UserNameEnglish
+            S.ID AS Id,
+            S.CODE AS Code,
+            S.NAME AS Name,
+            S.NAME_ENGLISH AS NameEnglish,
+            S.DESCRIPTION AS Description,
+            S.STATUS AS Status,
+            UC.USERNAME AS CreatedBy,
+            UU.USERNAME AS UpdatedBy,
+            S.CREATED_DATE AS CreatedAt,
+            S.UPDATED_DATE AS UpdatedAt
         FROM 
-            SUBJECTS S;
+            SUBJECTS S
+        LEFT JOIN USERS UU ON S.UPDATED_BY = UU.ID
+        LEFT JOIN USERS UC ON S.CREATED_BY = UC.ID
         `
         const [rows] = await db.query(query);
         return rows;
@@ -31,21 +31,21 @@ class Subject {
     }
 
     // Create a new subject
-    static async create(subjectData) {
-        const { code, name, nameEnglish, description, createdBy } = subjectData;
+    static async create(data) {
         const [result] = await db.query(
-            'INSERT INTO SUBJECTS (CODE, NAME, NAME_ENGLISH, DESCRIPTION, CREATED_BY) VALUES (?, ?, ?, ?, ?)',
-            [code, name, nameEnglish, description, createdBy]
+            'INSERT INTO SUBJECTS (CODE, NAME, NAME_ENGLISH,STATUS, DESCRIPTION, CREATED_BY) VALUES (?, ?, ?, ?, ?, ?)',
+            [data.Code,data.Name,data.NameEnglish,data.Status,data.Description,data.CreatedBy]
         );
         return result.insertId;
     }
 
     // Update an existing subject
-    static async update(id, subjectData) {
-        const { code, name, nameEnglish, description, updatedBy } = subjectData;
+    static async update(id, data) {
+        console.log("data ------------- ", data)
+        console.log("id ------------- ", id)
         const [result] = await db.query(
-            'UPDATE SUBJECTS SET CODE = ?, NAME = ?, NAME_ENGLISH = ?, DESCRIPTION = ?, UPDATED_BY = ?, UPDATED_DATE = CURRENT_TIMESTAMP WHERE ID = ?',
-            [code, name, nameEnglish, description, updatedBy, id]
+            'UPDATE SUBJECTS SET CODE = ?, NAME = ?, NAME_ENGLISH = ?,STATUS = ?, DESCRIPTION = ?, UPDATED_BY = ?, UPDATED_DATE = CURRENT_TIMESTAMP WHERE ID = ?',
+            [data.Code,data.Name,data.NameEnglish,data.Status,data.Description,data.UpdatedBy, id]
         );
         return result.affectedRows > 0;
     }

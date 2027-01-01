@@ -1,27 +1,27 @@
 import db from "../config/db.js";
 
 class Course {
-    // Fetch all course data
     static async getCourseData() {
         const query = `
         SELECT 
-            ID AS Id,
-            CODE AS Code,
-            TITLE AS Title,
-            TITLE_ENGLISH AS EnglishTitle,
-            DESCRIPTION AS Description,
-            COST AS Cost,
-            STATUS AS Status,
-            PAY_STATUS AS PayStatus,
-            LEVEL AS Level,
-            INSTRUCTOR_ID AS InstructorId,
-            START_DATE AS StartDate,
-            END_DATE AS EndDate,
-            CREATED_BY AS CreatedBy,
-            CREATED_DATE AS CreatedDate,
-            UPDATED_BY AS UpdatedBy,
-            UPDATED_DATE AS UpdatedDate
-        FROM COURSES;
+            C.ID AS Id,
+            C.CODE AS Code,
+            C.TITLE AS Title,
+            C.TITLE_ENGLISH AS TitleEnglish,
+            C.DESCRIPTION AS Description,
+            C.COST AS Cost,
+            C.STATUS AS Status,
+            C.PAY_STATUS AS PayStatus,
+            C.LEVEL AS Level,
+            C.START_DATE AS StartDate,
+            C.END_DATE AS EndDate,
+            UC.USERNAME AS CreatedBy,
+            UU.USERNAME AS UpdatedBy,
+            C.CREATED_DATE AS CreatedAt,
+            C.UPDATED_DATE AS UpdatedAt
+        FROM COURSES C
+        LEFT JOIN USERS UU ON C.UPDATED_BY = UU.ID
+        LEFT JOIN USERS UC ON C.CREATED_BY = UC.ID
         `
         try {
             const [rows] = await db.execute(query);
@@ -44,17 +44,11 @@ class Course {
         }
     }
 
-    // static async create(course) {
-    //     const sql = `INSERT INTO COURSES (CODE, TITLE, TITLE_ENGLISH, DESCRIPTION, COST,STATUS,PAY_STATUS,INSTRUCTOR_ID,CREATED_BY) VALUES (?, ?, ?, ?, ?,?, ?, ?, ?)`;
-    //     const values = [course.Code, course.Title, course.TitleEnglish, course.Description,course.Cost,course.Status, course.Payment,course.Description,InstructorId,course.Description,course.CreatedBy,CreatedDate];
-    //     const [result] = await db.query(sql, values);
-    //     return result.insertId;
-    //   }
     static async create(course) {
         const sql = `
             INSERT INTO COURSES 
-                (CODE, TITLE, TITLE_ENGLISH, DESCRIPTION, COST, STATUS, PAY_STATUS, LEVEL, INSTRUCTOR_ID, START_DATE, END_DATE, CREATED_BY) 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+                (CODE, TITLE, TITLE_ENGLISH, DESCRIPTION, COST, STATUS, LEVEL, START_DATE, END_DATE, CREATED_BY) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
         
         const values = [
             course.Code, 
@@ -63,9 +57,7 @@ class Course {
             course.Description, 
             course.Cost, 
             course.Status, 
-            course.PayStatus, 
             course.Level, 
-            course.InstructorId, 
             course.StartDate, 
             course.EndDate, 
             course.CreatedBy
@@ -78,28 +70,36 @@ class Course {
             throw new Error(error.message);
         }
     }
-}
 
-// CREATE TABLE COURSES (
-//     ID INT PRIMARY KEY AUTO_INCREMENT NOT NULL,
-//     CODE VARCHAR(15) UNIQUE NOT NULL,
-//     TITLE VARCHAR(200) NOT NULL,
-//     TITLE_ENGLISH VARCHAR(200),
-//     DESCRIPTION TEXT,
-//     COST DECIMAL(10, 2),
-//     STATUS ENUM('active', 'inactive') DEFAULT 'active',
-//     PAY_STATUS ENUM('paid', 'unpaid') DEFAULT 'unpaid',
-//     LEVEL ENUM('Beginner', 'Intermediate', 'Advanced'),
-//     INSTRUCTOR_ID INT,
-//     START_DATE DATE,
-//     END_DATE DATE,
-//     CREATED_BY INT NOT NULL,
-//     CREATED_DATE TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-//     UPDATED_BY INT,
-//     UPDATED_DATE TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-//     FOREIGN KEY (INSTRUCTOR_ID) REFERENCES USERS(ID) ON DELETE SET NULL,
-//     FOREIGN KEY (CREATED_BY) REFERENCES USERS(ID) ON DELETE SET NULL,
-//     FOREIGN KEY (UPDATED_BY) REFERENCES USERS(ID) ON DELETE SET NULL
-// );
+    
+    static async update(id,course) {
+        const sql = `UPDATE COURSES SET CODE = ?, TITLE = ?, TITLE_ENGLISH = ?,COST = ?, STATUS = ?,LEVEL=?,START_DATE =? , END_DATE = ?, DESCRIPTION = ?, UPDATED_BY = ?, UPDATED_DATE = CURRENT_TIMESTAMP WHERE ID = ?`;
+        const values = [
+            course.Code, 
+            course.Title, 
+            course.TitleEnglish, 
+            course.Cost, 
+            course.Status, 
+            course.Level, 
+            course.StartDate, 
+            course.EndDate, 
+            course.Description, 
+            course.UpdatedBy,
+            id
+        ];
+
+        try {
+            const [result] = await db.query(sql, values);
+            return result.insertId;
+        } catch (error) {
+            throw new Error(error.message);
+        }
+    }
+
+    static async delete (id) {
+        const [result] = await db.execute(`DELETE FROM COURSES WHERE ID = ?`,[id])
+        return result.affectedRows > 0;
+    }
+}
 
 export default Course;
